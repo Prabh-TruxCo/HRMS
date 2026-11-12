@@ -46,6 +46,9 @@ import { getBranches } from "../services/branchService";
 import { getSites } from "../services/siteService";
 import { getPosts } from "../services/postService";
 import { getEmploymentTypes } from "../services/employmentService";
+import AddressSection from "./employees/employee-form/AddressSection";
+import EmergencyContactSection from "./employees/employee-form/EmergencyContactSection";
+import QualificationsAdditionalSection from "./employees/employee-form/QualificationsAdditionalSection";
 
 type Props = {
   companyId: number | null;
@@ -86,6 +89,11 @@ const EMPTY_FORM: EmployeeForm = {
   manager_id: "",
   post_id: "",
   office_location_id: "",
+  addresses: [],
+  emergency_contacts: [],
+  qualifications: [],
+  experiences: [],
+  certifications: [],
 };
 
 const STATUSES = [
@@ -102,7 +110,7 @@ const STATUSES = [
 const EMPLOYEE_FORM_STEPS = [
   {
     title: "Personal Information",
-    description: "Basic identity and contact details",
+    description: "Basic identity, addresses, and emergency contacts",
   },
   {
     title: "Organization & Job Assignment",
@@ -111,6 +119,10 @@ const EMPLOYEE_FORM_STEPS = [
   {
     title: "Employment & Work Schedule",
     description: "Employment dates, status, shift, and attendance settings",
+  },
+  {
+    title: "Qualifications & Additional Information",
+    description: "Education, previous experience, and certifications",
   },
 ] as const;
 
@@ -157,6 +169,11 @@ function toForm(employee: Employee): EmployeeForm {
       employee.office_location_id == null
         ? ""
         : String(employee.office_location_id),
+    addresses: [],
+    emergency_contacts: [],
+    qualifications: [],
+    experiences: [],
+    certifications: [],
   };
 }
 
@@ -1109,7 +1126,7 @@ export default function EmployeeManagement({ companyId }: Props) {
                       />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-4 gap-2">
                       {EMPLOYEE_FORM_STEPS.map((step, index) => (
                         <button
                           key={step.title}
@@ -1147,11 +1164,20 @@ export default function EmployeeManagement({ companyId }: Props) {
                     </div>
                   </div>
                   {activeFormStep === 0 && (
-                    <PersonalDetailsSection
-                      form={form}
-                      updateField={updateField}
-                      editingEmployee={Boolean(editingEmployee)}
-                    />
+                    <>
+                      <PersonalDetailsSection
+                        form={form}
+                        updateField={updateField}
+                        editingEmployee={Boolean(editingEmployee)}
+                      />
+
+                      <AddressSection form={form} updateField={updateField} />
+
+                      <EmergencyContactSection
+                        form={form}
+                        updateField={updateField}
+                      />
+                    </>
                   )}
 
                   {activeFormStep === 2 && (
@@ -1160,6 +1186,13 @@ export default function EmployeeManagement({ companyId }: Props) {
                       updateField={updateField}
                       statuses={STATUSES}
                       prettyStatus={prettyStatus}
+                    />
+                  )}
+
+                  {activeFormStep === 3 && (
+                    <QualificationsAdditionalSection
+                      form={form}
+                      updateField={updateField}
                     />
                   )}
 

@@ -1,3 +1,68 @@
+export type EmployeeAddress = {
+  id?: number;
+  address_type: "PERMANENT" | "CORRESPONDENCE" | "TEMPORARY" | "OTHER";
+  address_line_1: string;
+  address_line_2: string;
+  city: string;
+  state: string;
+  country: string;
+  postal_code: string;
+  is_primary: boolean;
+  effective_from: string;
+  effective_to: string;
+  is_active: boolean;
+};
+
+export type EmployeeEmergencyContact = {
+  id?: number;
+  name: string;
+  relationship: string;
+  phone: string;
+  alternate_phone: string;
+  email: string;
+  priority: number;
+  is_primary: boolean;
+  effective_from: string;
+  effective_to: string;
+  is_active: boolean;
+};
+
+export type EmployeeQualification = {
+  id?: number;
+  qualification: string;
+  specialization: string;
+  institution: string;
+  university: string;
+  start_date: string;
+  completion_date: string;
+  grade: string;
+  percentage: string;
+  description: string;
+};
+
+export type EmployeeExperience = {
+  id?: number;
+  company_name: string;
+  job_title: string;
+  employment_type: string;
+  location: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  description: string;
+};
+
+export type EmployeeCertification = {
+  id?: number;
+  certification_name: string;
+  issuing_organization: string;
+  credential_id: string;
+  credential_url: string;
+  issue_date: string;
+  expiry_date: string;
+  does_not_expire: boolean;
+  description: string;
+};
 
 export type EmployeeForm = {
   first_name: string;
@@ -29,4 +94,9 @@ export type EmployeeForm = {
   manager_id: string;
   post_id: string;
   office_location_id: string;
+  addresses: EmployeeAddress[];
+  emergency_contacts: EmployeeEmergencyContact[];
+  qualifications: EmployeeQualification[];
+  experiences: EmployeeExperience[];
+  certifications: EmployeeCertification[];
 };

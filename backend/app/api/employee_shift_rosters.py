@@ -159,24 +159,6 @@ def update_shift_assignment(
 
 
 @router.get(
-    "/{roster_id}",
-    response_model=EmployeeShiftRosterResponse,
-)
-def get_shift_roster(
-    company_id: int,
-    roster_id: int,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user),
-):
-    _validate_access(db, company_id, current_user)
-
-    return EmployeeShiftRosterService(db).get_roster(
-        company_id=company_id,
-        roster_id=roster_id,
-    )
-
-
-@router.get(
     "/effective",
     response_model=EffectiveEmployeeShiftResponse,
 )
@@ -195,4 +177,22 @@ def get_effective_employee_shift(
         company_id=company_id,
         employee_id=employee_id,
         work_date=work_date,
+    )
+
+
+@router.get(
+    "/{roster_id}",
+    response_model=EmployeeShiftRosterResponse,
+)
+def get_shift_roster(
+    company_id: int,
+    roster_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    _validate_access(db, company_id, current_user)
+
+    return EmployeeShiftRosterService(db).get_roster(
+        company_id=company_id,
+        roster_id=roster_id,
     )
