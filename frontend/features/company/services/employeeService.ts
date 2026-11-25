@@ -28,6 +28,8 @@ export type Employee = {
   post_id: number | null;
   employment_end_date: string | null;
   employment_status: string;
+  scheduling_type: string;
+  default_shift_id: number | null;
   is_active: boolean;
   height_cm: number | null;
   weight_kg: number | null;
@@ -35,6 +37,7 @@ export type Employee = {
   created_at: string;
   updated_at: string;
   office_location_id: number | null;
+  weekly_schedule_pattern: Record<string, "WORKING" | "OFF"> | null;
 };
 
 export type EmployeePayload = {
@@ -64,11 +67,14 @@ export type EmployeePayload = {
   confirmation_date?: string | null;
   employment_end_date?: string | null;
   employment_status: string;
+  scheduling_type: string;
+  default_shift_id?: number | null;
   is_active: boolean;
   height_cm?: number | null;
   weight_kg?: number | null;
   notes?: string | null;
   custom_fields?: Record<string, unknown>;
+    weekly_schedule_pattern?: Record<string, "WORKING" | "OFF"> | null;
 };
 
 export type EmployeeQueryParams = {

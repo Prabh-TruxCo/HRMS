@@ -90,6 +90,7 @@ export default function QualificationsAdditionalSection({
                   grade: "",
                   percentage: "",
                   description: "",
+                  file: null,
                 },
               ])
             }
@@ -233,6 +234,83 @@ export default function QualificationsAdditionalSection({
                   updateQualification(index, "description", e.target.value)
                 }
               />
+            </div>
+
+            {/* EDUCATION DOCUMENT UPLOAD */}
+            <div className="rounded-xl border border-dashed border-gray-300 p-4 dark:border-gray-700">
+              <label className="mb-2 block text-sm font-medium">
+                Education Document
+              </label>
+
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+
+                  if (!file) return;
+
+                  if (file.size > 5 * 1024 * 1024) {
+                    alert("File size cannot exceed 5 MB.");
+                    e.target.value = "";
+                    return;
+                  }
+
+                  updateQualification(index, "file", file);
+                }}
+                className="block w-full text-sm"
+              />
+
+              {item.file && (
+                <div className="mt-3 flex items-center justify-between rounded-lg border p-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="rounded-lg bg-gray-100 p-2 dark:bg-gray-800">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M14 2v6h6"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {item.file.name}
+                      </p>
+
+                      <p className="text-xs text-gray-500">
+                        {(item.file.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => updateQualification(index, "file", null)}
+                    className="ml-3 text-sm text-red-600 hover:text-red-700"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+
+              <p className="mt-2 text-xs text-gray-500">
+                PDF, JPG or PNG · Maximum 5 MB
+              </p>
             </div>
           </div>
         ))}
@@ -421,6 +499,7 @@ export default function QualificationsAdditionalSection({
                   expiry_date: "",
                   does_not_expire: false,
                   description: "",
+                  file: null,
                 },
               ])
             }
@@ -439,6 +518,7 @@ export default function QualificationsAdditionalSection({
               <h4 className="text-sm font-semibold">
                 Certification {index + 1}
               </h4>
+
               <button
                 type="button"
                 onClick={() =>
@@ -543,6 +623,7 @@ export default function QualificationsAdditionalSection({
                     "does_not_expire",
                     e.target.checked,
                   );
+
                   if (e.target.checked) {
                     updateCertification(index, "expiry_date", "");
                   }
@@ -561,6 +642,83 @@ export default function QualificationsAdditionalSection({
                   updateCertification(index, "description", e.target.value)
                 }
               />
+            </div>
+
+            {/* CERTIFICATE UPLOAD */}
+            <div className="rounded-xl border border-dashed border-gray-300 p-4 dark:border-gray-700">
+              <label className="mb-2 block text-sm font-medium">
+                Certificate Document
+              </label>
+
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+
+                  if (!file) return;
+
+                  if (file.size > 5 * 1024 * 1024) {
+                    alert("File size cannot exceed 5 MB.");
+                    e.target.value = "";
+                    return;
+                  }
+
+                  updateCertification(index, "file", file);
+                }}
+                className="block w-full text-sm"
+              />
+
+              {item.file && (
+                <div className="mt-3 flex items-center justify-between rounded-lg border p-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="rounded-lg bg-gray-100 p-2 dark:bg-gray-800">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M14 2v6h6"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {item.file.name}
+                      </p>
+
+                      <p className="text-xs text-gray-500">
+                        {(item.file.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => updateCertification(index, "file", null)}
+                    className="ml-3 text-sm text-red-600 hover:text-red-700"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+
+              <p className="mt-2 text-xs text-gray-500">
+                PDF, JPG or PNG · Maximum 5 MB
+              </p>
             </div>
           </div>
         ))}

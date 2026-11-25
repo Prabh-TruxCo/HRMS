@@ -89,6 +89,7 @@ const NAV: NavSection[] = [
         children: [
           { label: "Overview", href: "/workforce", exact: true },
           { label: "Shifts", href: "/workforce/shifts" },
+          { label: "Work Schedules", href: "/workforce/work-schedules" },
         ],
       },
     ],

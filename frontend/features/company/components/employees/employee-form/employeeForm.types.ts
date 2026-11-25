@@ -38,6 +38,7 @@ export type EmployeeQualification = {
   grade: string;
   percentage: string;
   description: string;
+  file: File | null;
 };
 
 export type EmployeeExperience = {
@@ -62,6 +63,17 @@ export type EmployeeCertification = {
   expiry_date: string;
   does_not_expire: boolean;
   description: string;
+  file: File | null;
+};
+export type EmployeeDocument = {
+  id?: number;
+  document_name: string;
+  document_type: string;
+  document_number: string;
+  issue_date: string;
+  expiry_date: string;
+  description: string;
+  file: File | null;
 };
 
 export type EmployeeForm = {
@@ -81,6 +93,8 @@ export type EmployeeForm = {
   confirmation_date: string;
   employment_end_date: string;
   employment_status: string;
+  scheduling_type: string;
+  default_shift_id: string;
   is_active: boolean;
   height_cm: string;
   weight_kg: string;
@@ -99,4 +113,6 @@ export type EmployeeForm = {
   qualifications: EmployeeQualification[];
   experiences: EmployeeExperience[];
   certifications: EmployeeCertification[];
+  documents: EmployeeDocument[];
+  weekly_schedule_pattern: string;
 };

@@ -8,7 +8,7 @@ import AuditLogModal from "./AuditLogModal";
 import StatusConfirmModal from "@/components/feedback/StatusConfirmModal";
 import { useSnackbar } from "@/components/feedback/SnackbarProvider";
 import { useCompany } from "@/features/company/context/CompanyContext";
-
+import { getShifts, type Shift } from "../services/shiftService";
 import {
   getOrganizationConfiguration,
   type OrganizationConfiguration,
@@ -49,6 +49,7 @@ import { getEmploymentTypes } from "../services/employmentService";
 import AddressSection from "./employees/employee-form/AddressSection";
 import EmergencyContactSection from "./employees/employee-form/EmergencyContactSection";
 import QualificationsAdditionalSection from "./employees/employee-form/QualificationsAdditionalSection";
+import EmployeeDocumentsSection from "./employees/employee-form/EmployeeDocumentsSection";
 
 type Props = {
   companyId: number | null;
@@ -76,6 +77,8 @@ const EMPTY_FORM: EmployeeForm = {
   confirmation_date: "",
   employment_end_date: "",
   employment_status: "DRAFT",
+  scheduling_type: "ROSTER_BASED",
+  default_shift_id: "",
   is_active: true,
   height_cm: "",
   weight_kg: "",
@@ -94,6 +97,20 @@ const EMPTY_FORM: EmployeeForm = {
   qualifications: [],
   experiences: [],
   certifications: [],
+  documents: [],
+  weekly_schedule_pattern: JSON.stringify({
+    Monday: "WORKING",
+    Tuesday: "WORKING",
+    Wednesday: "WORKING",
+    Thursday: "WORKING",
+    Friday: "WORKING",
+    "1st Saturday": "WORKING",
+    "2nd Saturday": "OFF",
+    "3rd Saturday": "OFF",
+    "4th Saturday": "OFF",
+    "5th Saturday": "OFF",
+    Sunday: "OFF",
+  }),
 };
 
 const STATUSES = [
@@ -148,6 +165,11 @@ function toForm(employee: Employee): EmployeeForm {
     confirmation_date: toDateInput(employee.confirmation_date),
     employment_end_date: toDateInput(employee.employment_end_date),
     employment_status: employee.employment_status ?? "DRAFT",
+    scheduling_type: employee.scheduling_type ?? "ROSTER_BASED",
+    default_shift_id:
+      employee.default_shift_id == null
+        ? ""
+        : String(employee.default_shift_id),
     is_active: employee.is_active,
     height_cm: employee.height_cm == null ? "" : String(employee.height_cm),
     weight_kg: employee.weight_kg == null ? "" : String(employee.weight_kg),
@@ -174,10 +196,36 @@ function toForm(employee: Employee): EmployeeForm {
     qualifications: [],
     experiences: [],
     certifications: [],
+    documents: [],
+    weekly_schedule_pattern: JSON.stringify(
+      employee.weekly_schedule_pattern ?? {
+        Monday: "WORKING",
+        Tuesday: "WORKING",
+        Wednesday: "WORKING",
+        Thursday: "WORKING",
+        Friday: "WORKING",
+        "1st Saturday": "WORKING",
+        "2nd Saturday": "OFF",
+        "3rd Saturday": "OFF",
+        "4th Saturday": "OFF",
+        "5th Saturday": "OFF",
+        Sunday: "OFF",
+      },
+    ),
   };
 }
 
 function toPayload(form: EmployeeForm): EmployeePayload {
+  let weeklySchedulePattern: Record<string, "WORKING" | "OFF"> | null = null;
+
+  if (form.scheduling_type === "FIXED") {
+    try {
+      weeklySchedulePattern = JSON.parse(form.weekly_schedule_pattern);
+    } catch {
+      weeklySchedulePattern = null;
+    }
+  }
+
   return {
     first_name: form.first_name.trim(),
     middle_name: form.middle_name.trim() || null,
@@ -195,6 +243,12 @@ function toPayload(form: EmployeeForm): EmployeePayload {
     confirmation_date: form.confirmation_date || null,
     employment_end_date: form.employment_end_date || null,
     employment_status: form.employment_status,
+    scheduling_type: form.scheduling_type ?? "ROSTER_BASED",
+    default_shift_id:
+      form.scheduling_type === "FIXED" && form.default_shift_id
+        ? Number(form.default_shift_id)
+        : null,
+    weekly_schedule_pattern: weeklySchedulePattern,
     is_active: form.is_active,
     height_cm: form.height_cm ? Number(form.height_cm) : null,
     weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
@@ -271,6 +325,7 @@ export default function EmployeeManagement({ companyId }: Props) {
   const [activeFormStep, setActiveFormStep] = useState(0);
   const searchParams = useSearchParams();
   const action = searchParams.get("action");
+  const [shifts, setShifts] = useState<Shift[]>([]);
 
   const [customFieldDefinitions, setCustomFieldDefinitions] = useState<
     EmployeeFieldDefinition[]
@@ -419,6 +474,42 @@ export default function EmployeeManagement({ companyId }: Props) {
       cancelled = true;
     };
   }, [companyId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (companyId === null || currentCompany?.id !== companyId) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const activeCompanyId = companyId;
+
+    async function loadShifts() {
+      try {
+        const result = await getShifts(activeCompanyId, {
+          page: 1,
+          page_size: 100,
+          is_active: true,
+        });
+
+        if (!cancelled) {
+          setShifts(result.shifts);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Failed to load shifts:", err);
+        }
+      }
+    }
+
+    void loadShifts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [companyId, currentCompany?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -668,11 +759,140 @@ export default function EmployeeManagement({ companyId }: Props) {
         setError("First name is required before continuing.");
         return false;
       }
-    }
 
+      if (form.personal_email.trim()) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(form.personal_email.trim())) {
+          setError("Please enter a valid personal email address.");
+          return false;
+        }
+      }
+
+      if (form.date_of_birth) {
+        const today = new Date();
+
+        const todayString = [
+          today.getFullYear(),
+          String(today.getMonth() + 1).padStart(2, "0"),
+          String(today.getDate()).padStart(2, "0"),
+        ].join("-");
+
+        if (form.date_of_birth > todayString) {
+          setError("Date of birth cannot be in the future.");
+          return false;
+        }
+      }
+      const phoneRegex = /^\+?[\d\s\-()]+$/;
+
+      if (form.phone.trim()) {
+        const digits = form.phone.replace(/\D/g, "");
+
+        if (
+          !phoneRegex.test(form.phone.trim()) ||
+          digits.length < 7 ||
+          digits.length > 15
+        ) {
+          setError("Please enter a valid phone number.");
+          return false;
+        }
+      }
+
+      if (form.alternate_phone.trim()) {
+        const digits = form.alternate_phone.replace(/\D/g, "");
+
+        if (
+          !phoneRegex.test(form.alternate_phone.trim()) ||
+          digits.length < 7 ||
+          digits.length > 15
+        ) {
+          setError("Please enter a valid alternate phone number.");
+          return false;
+        }
+      }
+    }
+    if (step === 1) {
+      if (showDepartments && !form.department_id) {
+        setError("Please select a department.");
+        return false;
+      }
+
+      if (showDesignations && !form.designation_id) {
+        setError("Please select a designation.");
+        return false;
+      }
+
+      if (showTeams && form.department_id && !form.team_id) {
+        setError("Please select a team.");
+        return false;
+      }
+
+      if (showBranches && !form.branch_id) {
+        setError("Please select a branch.");
+        return false;
+      }
+
+      if (showBranches && form.branch_id && !form.office_location_id) {
+        setError("Please select an office location.");
+        return false;
+      }
+
+      if (showSites && !form.site_id) {
+        setError("Please select a site.");
+        return false;
+      }
+
+      if (showPosts && form.site_id && !form.post_id) {
+        setError("Please select a post.");
+        return false;
+      }
+
+      if (!form.employment_type_id) {
+        setError("Please select an employment type.");
+        return false;
+      }
+    }
     if (step === 2) {
       if (!form.employment_status) {
         setError("Please select an employment status.");
+        return false;
+      }
+
+      if (!form.joining_date) {
+        setError("Joining date is required.");
+        return false;
+      }
+
+      if (
+        form.probation_end_date &&
+        form.probation_end_date < form.joining_date
+      ) {
+        setError("Probation end date cannot be before joining date.");
+        return false;
+      }
+
+      if (
+        form.confirmation_date &&
+        form.confirmation_date < form.joining_date
+      ) {
+        setError("Confirmation date cannot be before joining date.");
+        return false;
+      }
+
+      if (
+        form.employment_end_date &&
+        form.employment_end_date < form.joining_date
+      ) {
+        setError("Employment end date cannot be before joining date.");
+        return false;
+      }
+
+      if (
+        form.probation_end_date &&
+        form.confirmation_date &&
+        form.confirmation_date < form.probation_end_date
+      ) {
+        setError("Confirmation date cannot be before probation end date.");
         return false;
       }
     }
@@ -1186,14 +1406,24 @@ export default function EmployeeManagement({ companyId }: Props) {
                       updateField={updateField}
                       statuses={STATUSES}
                       prettyStatus={prettyStatus}
+                      shifts={shifts}
                     />
                   )}
 
                   {activeFormStep === 3 && (
-                    <QualificationsAdditionalSection
-                      form={form}
-                      updateField={updateField}
-                    />
+                    <>
+                      <QualificationsAdditionalSection
+                        form={form}
+                        updateField={updateField}
+                      />
+
+                      <EmployeeDocumentsSection
+                        documents={form.documents}
+                        onChange={(documents) =>
+                          updateField("documents", documents)
+                        }
+                      />
+                    </>
                   )}
 
                   {activeFormStep === 1 && (
