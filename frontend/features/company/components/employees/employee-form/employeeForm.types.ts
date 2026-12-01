@@ -96,8 +96,26 @@ export type EmployeeForm = {
   scheduling_type: string;
   default_shift_id: string;
   is_active: boolean;
+
+  preferred_name: string;
+  pronouns: string;
+  marital_status: string;
+  nationality: string;
+  blood_group: string;
+
+  pan_number: string;
+  aadhaar_number: string;
+  passport_number: string;
+  passport_expiry: string;
+  driving_license_number: string;
+  driving_license_expiry: string;
+  work_permit_number: string;
+  work_permit_expiry: string;
+  national_id: string;
+
   height_cm: string;
   weight_kg: string;
+
   notes: string;
   department_id: string;
   designation_id: string;

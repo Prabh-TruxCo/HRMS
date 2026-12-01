@@ -30,7 +30,6 @@ import {
 } from "@/features/company/services/auditLogService";
 
 import {
-  EmployeeFormField as Field,
   inputClass,
 } from "./employees/employee-form/EmployeeFormField";
 
@@ -80,8 +79,26 @@ const EMPTY_FORM: EmployeeForm = {
   scheduling_type: "ROSTER_BASED",
   default_shift_id: "",
   is_active: true,
+
+  preferred_name: "",
+  pronouns: "",
+  marital_status: "",
+  nationality: "",
+  blood_group: "",
+
+  pan_number: "",
+  aadhaar_number: "",
+  passport_number: "",
+  passport_expiry: "",
+  driving_license_number: "",
+  driving_license_expiry: "",
+  work_permit_number: "",
+  work_permit_expiry: "",
+  national_id: "",
+
   height_cm: "",
   weight_kg: "",
+
   notes: "",
   department_id: "",
   designation_id: "",
@@ -153,27 +170,50 @@ function toForm(employee: Employee): EmployeeForm {
     middle_name: employee.middle_name ?? "",
     last_name: employee.last_name ?? "",
     display_name: employee.display_name ?? "",
+    preferred_name: employee.preferred_name ?? "",
+    pronouns: employee.pronouns ?? "",
     employee_code: employee.employee_code ?? "",
+
     personal_email: employee.personal_email ?? "",
     work_email: employee.work_email ?? "",
     phone: employee.phone ?? "",
     alternate_phone: employee.alternate_phone ?? "",
+
     date_of_birth: toDateInput(employee.date_of_birth),
     gender: employee.gender ?? "",
+    marital_status: employee.marital_status ?? "",
+    nationality: employee.nationality ?? "",
+    blood_group: employee.blood_group ?? "",
+
+    pan_number: employee.pan_number ?? "",
+    aadhaar_number: employee.aadhaar_number ?? "",
+    passport_number: employee.passport_number ?? "",
+    passport_expiry: toDateInput(employee.passport_expiry),
+    driving_license_number: employee.driving_license_number ?? "",
+    driving_license_expiry: toDateInput(employee.driving_license_expiry),
+    work_permit_number: employee.work_permit_number ?? "",
+    work_permit_expiry: toDateInput(employee.work_permit_expiry),
+    national_id: employee.national_id ?? "",
+
     joining_date: toDateInput(employee.joining_date),
     probation_end_date: toDateInput(employee.probation_end_date),
     confirmation_date: toDateInput(employee.confirmation_date),
     employment_end_date: toDateInput(employee.employment_end_date),
+
     employment_status: employee.employment_status ?? "DRAFT",
     scheduling_type: employee.scheduling_type ?? "ROSTER_BASED",
     default_shift_id:
       employee.default_shift_id == null
         ? ""
         : String(employee.default_shift_id),
+
     is_active: employee.is_active,
+
     height_cm: employee.height_cm == null ? "" : String(employee.height_cm),
     weight_kg: employee.weight_kg == null ? "" : String(employee.weight_kg),
+
     notes: employee.notes ?? "",
+
     department_id:
       employee.department_id == null ? "" : String(employee.department_id),
     designation_id:
@@ -191,12 +231,14 @@ function toForm(employee: Employee): EmployeeForm {
       employee.office_location_id == null
         ? ""
         : String(employee.office_location_id),
+
     addresses: [],
     emergency_contacts: [],
     qualifications: [],
     experiences: [],
     certifications: [],
     documents: [],
+
     weekly_schedule_pattern: JSON.stringify(
       employee.weekly_schedule_pattern ?? {
         Monday: "WORKING",
@@ -231,38 +273,66 @@ function toPayload(form: EmployeeForm): EmployeePayload {
     middle_name: form.middle_name.trim() || null,
     last_name: form.last_name.trim() || null,
     display_name: form.display_name.trim() || null,
+    preferred_name: form.preferred_name.trim() || null,
+    pronouns: form.pronouns.trim() || null,
+
     employee_code: form.employee_code.trim() || null,
+
     personal_email: form.personal_email.trim() || null,
     work_email: form.work_email.trim() || null,
     phone: form.phone.trim() || null,
     alternate_phone: form.alternate_phone.trim() || null,
+
     date_of_birth: form.date_of_birth || null,
     gender: form.gender || null,
+    marital_status: form.marital_status || null,
+    nationality: form.nationality.trim() || null,
+    blood_group: form.blood_group || null,
+
+    pan_number: form.pan_number.trim() || null,
+    aadhaar_number: form.aadhaar_number.trim() || null,
+    passport_number: form.passport_number.trim() || null,
+    passport_expiry: form.passport_expiry || null,
+    driving_license_number: form.driving_license_number.trim() || null,
+    driving_license_expiry: form.driving_license_expiry || null,
+    work_permit_number: form.work_permit_number.trim() || null,
+    work_permit_expiry: form.work_permit_expiry || null,
+    national_id: form.national_id.trim() || null,
+
     joining_date: form.joining_date || null,
     probation_end_date: form.probation_end_date || null,
     confirmation_date: form.confirmation_date || null,
     employment_end_date: form.employment_end_date || null,
+
     employment_status: form.employment_status,
     scheduling_type: form.scheduling_type ?? "ROSTER_BASED",
+
     default_shift_id:
       form.scheduling_type === "FIXED" && form.default_shift_id
         ? Number(form.default_shift_id)
         : null,
+
     weekly_schedule_pattern: weeklySchedulePattern,
     is_active: form.is_active,
+
     height_cm: form.height_cm ? Number(form.height_cm) : null,
     weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
+
     notes: form.notes.trim() || null,
+
     department_id: form.department_id ? Number(form.department_id) : null,
     designation_id: form.designation_id ? Number(form.designation_id) : null,
     team_id: form.team_id ? Number(form.team_id) : null,
     branch_id: form.branch_id ? Number(form.branch_id) : null,
     site_id: form.site_id ? Number(form.site_id) : null,
+
     employment_type_id: form.employment_type_id
       ? Number(form.employment_type_id)
       : null,
+
     manager_id: form.manager_id ? Number(form.manager_id) : null,
     post_id: form.post_id ? Number(form.post_id) : null,
+
     office_location_id: form.office_location_id
       ? Number(form.office_location_id)
       : null,
@@ -1448,42 +1518,6 @@ export default function EmployeeManagement({ companyId }: Props) {
                         showSites={showSites}
                         showPosts={showPosts}
                       />
-
-                      <section>
-                        <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                          Additional Details
-                        </h4>
-
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                          <Field label="Height (cm)">
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.1"
-                              value={form.height_cm}
-                              onChange={(event) =>
-                                updateField("height_cm", event.target.value)
-                              }
-                              className={inputClass}
-                              placeholder="e.g. 175"
-                            />
-                          </Field>
-
-                          <Field label="Weight (kg)">
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.1"
-                              value={form.weight_kg}
-                              onChange={(event) =>
-                                updateField("weight_kg", event.target.value)
-                              }
-                              className={inputClass}
-                              placeholder="e.g. 70"
-                            />
-                          </Field>
-                        </div>
-                      </section>
 
                       <section>
                         <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">

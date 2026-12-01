@@ -9,6 +9,21 @@ export type Employee = {
   middle_name: string | null;
   last_name: string | null;
   display_name: string | null;
+    preferred_name: string | null;
+  pronouns: string | null;
+  marital_status: string | null;
+  nationality: string | null;
+  blood_group: string | null;
+
+  pan_number: string | null;
+  aadhaar_number: string | null;
+  passport_number: string | null;
+  passport_expiry: string | null;
+  driving_license_number: string | null;
+  driving_license_expiry: string | null;
+  work_permit_number: string | null;
+  work_permit_expiry: string | null;
+  national_id: string | null;
   date_of_birth: string | null;
   gender: string | null;
   personal_email: string | null;
@@ -47,6 +62,21 @@ export type EmployeePayload = {
   middle_name?: string | null;
   last_name?: string | null;
   display_name?: string | null;
+    preferred_name?: string | null;
+  pronouns?: string | null;
+  marital_status?: string | null;
+  nationality?: string | null;
+  blood_group?: string | null;
+
+  pan_number?: string | null;
+  aadhaar_number?: string | null;
+  passport_number?: string | null;
+  passport_expiry?: string | null;
+  driving_license_number?: string | null;
+  driving_license_expiry?: string | null;
+  work_permit_number?: string | null;
+  work_permit_expiry?: string | null;
+  national_id?: string | null;
   date_of_birth?: string | null;
   gender?: string | null;
   personal_email?: string | null;
