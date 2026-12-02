@@ -1,3 +1,12 @@
+import {
+  EmployeeAddress,
+  EmployeeCertification,
+  EmployeeDocument,
+  EmployeeEmergencyContact,
+  EmployeeExperience,
+  EmployeeQualification,
+} from "../components/employees/employee-form/employeeForm.types";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 export type Employee = {
@@ -9,8 +18,7 @@ export type Employee = {
   middle_name: string | null;
   last_name: string | null;
   display_name: string | null;
-    preferred_name: string | null;
-  pronouns: string | null;
+  preferred_name: string | null;
   marital_status: string | null;
   nationality: string | null;
   blood_group: string | null;
@@ -53,6 +61,12 @@ export type Employee = {
   updated_at: string;
   office_location_id: number | null;
   weekly_schedule_pattern: Record<string, "WORKING" | "OFF"> | null;
+  addresses?: EmployeeAddress[];
+  emergency_contacts?: EmployeeEmergencyContact[];
+  qualifications?: EmployeeQualification[];
+  experiences?: EmployeeExperience[];
+  certifications?: EmployeeCertification[];
+  documents?: EmployeeDocument[];
 };
 
 export type EmployeePayload = {
@@ -62,8 +76,7 @@ export type EmployeePayload = {
   middle_name?: string | null;
   last_name?: string | null;
   display_name?: string | null;
-    preferred_name?: string | null;
-  pronouns?: string | null;
+  preferred_name?: string | null;
   marital_status?: string | null;
   nationality?: string | null;
   blood_group?: string | null;
@@ -104,7 +117,13 @@ export type EmployeePayload = {
   weight_kg?: number | null;
   notes?: string | null;
   custom_fields?: Record<string, unknown>;
-    weekly_schedule_pattern?: Record<string, "WORKING" | "OFF"> | null;
+  weekly_schedule_pattern?: Record<string, "WORKING" | "OFF"> | null;
+  addresses?: EmployeeAddress[];
+  emergency_contacts?: EmployeeEmergencyContact[];
+  qualifications?: EmployeeQualification[];
+  experiences?: EmployeeExperience[];
+  certifications?: EmployeeCertification[];
+  documents?: EmployeeDocument[];
 };
 
 export type EmployeeQueryParams = {

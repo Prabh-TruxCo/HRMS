@@ -29,9 +29,7 @@ import {
   type AuditLog,
 } from "@/features/company/services/auditLogService";
 
-import {
-  inputClass,
-} from "./employees/employee-form/EmployeeFormField";
+import { inputClass } from "./employees/employee-form/EmployeeFormField";
 
 import PersonalDetailsSection from "./employees/employee-form/PersonalDetailsSection";
 import EmploymentDetailsSection from "./employees/employee-form/EmploymentDetailsSection";
@@ -81,7 +79,6 @@ const EMPTY_FORM: EmployeeForm = {
   is_active: true,
 
   preferred_name: "",
-  pronouns: "",
   marital_status: "",
   nationality: "",
   blood_group: "",
@@ -164,6 +161,7 @@ function toDateInput(value: string | null | undefined) {
   return value ? value.slice(0, 10) : "";
 }
 
+
 function toForm(employee: Employee): EmployeeForm {
   return {
     first_name: employee.first_name ?? "",
@@ -171,7 +169,6 @@ function toForm(employee: Employee): EmployeeForm {
     last_name: employee.last_name ?? "",
     display_name: employee.display_name ?? "",
     preferred_name: employee.preferred_name ?? "",
-    pronouns: employee.pronouns ?? "",
     employee_code: employee.employee_code ?? "",
 
     personal_email: employee.personal_email ?? "",
@@ -209,8 +206,10 @@ function toForm(employee: Employee): EmployeeForm {
 
     is_active: employee.is_active,
 
-    height_cm: employee.height_cm == null ? "" : String(employee.height_cm),
-    weight_kg: employee.weight_kg == null ? "" : String(employee.weight_kg),
+    height_cm:
+      employee.height_cm == null ? "" : String(employee.height_cm),
+    weight_kg:
+      employee.weight_kg == null ? "" : String(employee.weight_kg),
 
     notes: employee.notes ?? "",
 
@@ -232,12 +231,90 @@ function toForm(employee: Employee): EmployeeForm {
         ? ""
         : String(employee.office_location_id),
 
-    addresses: [],
-    emergency_contacts: [],
-    qualifications: [],
-    experiences: [],
-    certifications: [],
-    documents: [],
+    // Addresses
+    addresses: (employee.addresses ?? []).map((address) => ({
+      id: address.id,
+      address_type: address.address_type ?? "PERMANENT",
+      address_line_1: address.address_line_1 ?? "",
+      address_line_2: address.address_line_2 ?? "",
+      city: address.city ?? "",
+      state: address.state ?? "",
+      country: address.country ?? "India",
+      postal_code: address.postal_code ?? "",
+      is_primary: address.is_primary ?? false,
+      effective_from: toDateInput(address.effective_from),
+      effective_to: toDateInput(address.effective_to),
+      is_active: address.is_active ?? true,
+    })),
+
+    // Emergency Contacts
+    emergency_contacts: (employee.emergency_contacts ?? []).map((contact) => ({
+      id: contact.id,
+      name: contact.name ?? "",
+      relationship: contact.relationship ?? "",
+      phone: contact.phone ?? "",
+      alternate_phone: contact.alternate_phone ?? "",
+      email: contact.email ?? "",
+      priority: contact.priority ?? 1,
+      is_primary: contact.is_primary ?? false,
+      effective_from: toDateInput(contact.effective_from),
+      effective_to: toDateInput(contact.effective_to),
+      is_active: contact.is_active ?? true,
+    })),
+
+    // Qualifications
+    qualifications: (employee.qualifications ?? []).map((item) => ({
+      id: item.id,
+      qualification: item.qualification ?? "",
+      specialization: item.specialization ?? "",
+      institution: item.institution ?? "",
+      university: item.university ?? "",
+      start_date: toDateInput(item.start_date),
+      completion_date: toDateInput(item.completion_date),
+      grade: item.grade ?? "",
+      percentage: item.percentage ?? "",
+      description: item.description ?? "",
+      file: null,
+    })),
+
+    // Previous Employment
+    experiences: (employee.experiences ?? []).map((item) => ({
+      id: item.id,
+      company_name: item.company_name ?? "",
+      job_title: item.job_title ?? "",
+      employment_type: item.employment_type ?? "",
+      location: item.location ?? "",
+      start_date: toDateInput(item.start_date),
+      end_date: toDateInput(item.end_date),
+      is_current: item.is_current ?? false,
+      description: item.description ?? "",
+    })),
+
+    // Certifications
+    certifications: (employee.certifications ?? []).map((item) => ({
+      id: item.id,
+      certification_name: item.certification_name ?? "",
+      issuing_organization: item.issuing_organization ?? "",
+      credential_id: item.credential_id ?? "",
+      credential_url: item.credential_url ?? "",
+      issue_date: toDateInput(item.issue_date),
+      expiry_date: toDateInput(item.expiry_date),
+      does_not_expire: item.does_not_expire ?? false,
+      description: item.description ?? "",
+      file: null,
+    })),
+
+    // Employee Documents
+    documents: (employee.documents ?? []).map((item) => ({
+      id: item.id,
+      document_name: item.document_name ?? "",
+      document_type: item.document_type ?? "",
+      document_number: item.document_number ?? "",
+      issue_date: toDateInput(item.issue_date),
+      expiry_date: toDateInput(item.expiry_date),
+      description: item.description ?? "",
+      file: null,
+    })),
 
     weekly_schedule_pattern: JSON.stringify(
       employee.weekly_schedule_pattern ?? {
@@ -257,6 +334,7 @@ function toForm(employee: Employee): EmployeeForm {
   };
 }
 
+
 function toPayload(form: EmployeeForm): EmployeePayload {
   let weeklySchedulePattern: Record<string, "WORKING" | "OFF"> | null = null;
 
@@ -274,7 +352,6 @@ function toPayload(form: EmployeeForm): EmployeePayload {
     last_name: form.last_name.trim() || null,
     display_name: form.display_name.trim() || null,
     preferred_name: form.preferred_name.trim() || null,
-    pronouns: form.pronouns.trim() || null,
 
     employee_code: form.employee_code.trim() || null,
 
@@ -315,8 +392,15 @@ function toPayload(form: EmployeeForm): EmployeePayload {
     weekly_schedule_pattern: weeklySchedulePattern,
     is_active: form.is_active,
 
-    height_cm: form.height_cm ? Number(form.height_cm) : null,
-    weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
+    height_cm:
+      form.height_cm.trim() !== "" && Number.isFinite(Number(form.height_cm))
+        ? Number(form.height_cm)
+        : null,
+
+    weight_kg:
+      form.weight_kg.trim() !== "" && Number.isFinite(Number(form.weight_kg))
+        ? Number(form.weight_kg)
+        : null,
 
     notes: form.notes.trim() || null,
 

@@ -44,9 +44,10 @@ export function SearchableSelect({
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
-
+  const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const requestId = useRef(0);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const selected = options.find((option) => String(option.id) === value);
 
@@ -55,6 +56,72 @@ export function SearchableSelect({
     (selectedOption && String(selectedOption.id) === value
       ? selectedOption
       : null);
+  useEffect(() => {
+    if (!open) return;
+
+    const activeOption = listRef.current?.querySelector<HTMLElement>(
+      `[data-option-index="${activeIndex}"]`,
+    );
+
+    activeOption?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [activeIndex, open, options]);
+  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+
+      if (options.length > 0) {
+        setActiveIndex((current) => Math.min(current + 1, options.length - 1));
+      }
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+
+      if (options.length > 0) {
+        setActiveIndex((current) => Math.max(current - 1, 0));
+      }
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+
+      const option = options[activeIndex];
+
+      if (option) {
+        selectOption(option);
+      }
+    }
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      setSearch("");
+      setActiveIndex(0);
+    }
+
+    if (event.key === "Home" && options.length > 0) {
+      event.preventDefault();
+      setActiveIndex(0);
+    }
+
+    if (event.key === "End" && options.length > 0) {
+      event.preventDefault();
+      setActiveIndex(options.length - 1);
+    }
+  }
 
   const loadOptions = useCallback(
     async (query: string, requestedPage: number) => {
@@ -150,7 +217,18 @@ export function SearchableSelect({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() => {
+          setOpen((previous) => {
+            const next = !previous;
+
+            if (next) {
+              setSearch("");
+              setActiveIndex(0);
+            }
+
+            return next;
+          });
+        }}
         className={`${inputClass} flex items-center justify-between gap-2 text-left ${
           disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
         }`}
@@ -188,13 +266,18 @@ export function SearchableSelect({
               autoFocus
               type="text"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setActiveIndex(0);
+              }}
+              onKeyDown={handleKeyDown}
               placeholder={searchPlaceholder}
               className={inputClass}
             />
           </div>
 
           <div
+            ref={listRef}
             className="max-h-56 overflow-y-auto p-1"
             role="listbox"
             onScroll={(event) => {
@@ -219,7 +302,7 @@ export function SearchableSelect({
                 {emptyMessage}
               </p>
             ) : (
-              options.map((option) => {
+              options.map((option, index) => {
                 const isSelected = String(option.id) === value;
 
                 return (
@@ -227,12 +310,16 @@ export function SearchableSelect({
                     key={option.id}
                     type="button"
                     role="option"
+                    data-option-index={index}
                     aria-selected={isSelected}
+                    onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => selectOption(option)}
                     className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs ${
                       isSelected
                         ? "bg-[var(--brand-color-soft)] font-medium text-slate-900"
-                        : "text-slate-700 hover:bg-slate-50"
+                        : index === activeIndex
+                          ? "bg-slate-100 text-slate-900"
+                          : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <span className="min-w-0">

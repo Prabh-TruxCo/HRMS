@@ -98,7 +98,6 @@ export type EmployeeForm = {
   is_active: boolean;
 
   preferred_name: string;
-  pronouns: string;
   marital_status: string;
   nationality: string;
   blood_group: string;

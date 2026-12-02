@@ -1,4 +1,3 @@
-
 import { EmployeeFormField as Field, inputClass } from "./EmployeeFormField";
 
 type PersonalDetails = {
@@ -28,7 +27,7 @@ type PersonalDetails = {
   work_permit_expiry: string;
   national_id: string;
   height_cm: string;
-weight_kg: string;
+  weight_kg: string;
 };
 
 type PersonalDetailsSectionProps = {
@@ -49,7 +48,6 @@ export default function PersonalDetailsSection({
 
   return (
     <section className="space-y-6">
-
       {/* Personal Profile */}
       <div>
         <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -248,38 +246,38 @@ export default function PersonalDetailsSection({
           </Field>
         </div>
       </div>
-{/* Physical Information */}
-<div>
-  <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-    Physical Information
-  </h4>
+      {/* Physical Information */}
+      <div>
+        <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Physical Information
+        </h4>
 
-  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <Field label="Height (cm)">
-      <input
-        type="number"
-        min="0"
-        step="0.1"
-        value={form.height_cm}
-        onChange={(e) => updateField("height_cm", e.target.value)}
-        className={inputClass}
-        placeholder="e.g. 175"
-      />
-    </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field label="Height (cm)">
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              value={form.height_cm}
+              onChange={(e) => updateField("height_cm", e.target.value)}
+              className={inputClass}
+              placeholder="e.g. 175"
+            />
+          </Field>
 
-    <Field label="Weight (kg)">
-      <input
-        type="number"
-        min="0"
-        step="0.1"
-        value={form.weight_kg}
-        onChange={(e) => updateField("weight_kg", e.target.value)}
-        className={inputClass}
-        placeholder="e.g. 70"
-      />
-    </Field>
-  </div>
-</div>
+          <Field label="Weight (kg)">
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              value={form.weight_kg}
+              onChange={(e) => updateField("weight_kg", e.target.value)}
+              className={inputClass}
+              placeholder="e.g. 70"
+            />
+          </Field>
+        </div>
+      </div>
       {/* Identity & Documents */}
       <div>
         <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -291,7 +289,9 @@ export default function PersonalDetailsSection({
             <input
               maxLength={20}
               value={form.pan_number}
-              onChange={(e) => updateField("pan_number", e.target.value.toUpperCase())}
+              onChange={(e) =>
+                updateField("pan_number", e.target.value.toUpperCase())
+              }
               className={inputClass}
               placeholder="PAN number"
             />
@@ -299,11 +299,18 @@ export default function PersonalDetailsSection({
 
           <Field label="Aadhaar Number">
             <input
-              maxLength={20}
+              type="text"
+              inputMode="numeric"
+              maxLength={12}
               value={form.aadhaar_number}
-              onChange={(e) => updateField("aadhaar_number", e.target.value)}
+              onChange={(e) =>
+                updateField(
+                  "aadhaar_number",
+                  e.target.value.replace(/\D/g, "").slice(0, 12),
+                )
+              }
               className={inputClass}
-              placeholder="Aadhaar number"
+              placeholder="12-digit Aadhaar number"
             />
           </Field>
 
@@ -311,7 +318,9 @@ export default function PersonalDetailsSection({
             <input
               maxLength={50}
               value={form.passport_number}
-              onChange={(e) => updateField("passport_number", e.target.value.toUpperCase())}
+              onChange={(e) =>
+                updateField("passport_number", e.target.value.toUpperCase())
+              }
               className={inputClass}
               placeholder="Passport number"
             />
@@ -330,7 +339,9 @@ export default function PersonalDetailsSection({
             <input
               maxLength={50}
               value={form.driving_license_number}
-              onChange={(e) => updateField("driving_license_number", e.target.value)}
+              onChange={(e) =>
+                updateField("driving_license_number", e.target.value)
+              }
               className={inputClass}
               placeholder="Licence number"
             />
@@ -340,7 +351,9 @@ export default function PersonalDetailsSection({
             <input
               type="date"
               value={form.driving_license_expiry}
-              onChange={(e) => updateField("driving_license_expiry", e.target.value)}
+              onChange={(e) =>
+                updateField("driving_license_expiry", e.target.value)
+              }
               className={inputClass}
             />
           </Field>
@@ -349,7 +362,9 @@ export default function PersonalDetailsSection({
             <input
               maxLength={100}
               value={form.work_permit_number}
-              onChange={(e) => updateField("work_permit_number", e.target.value)}
+              onChange={(e) =>
+                updateField("work_permit_number", e.target.value)
+              }
               className={inputClass}
               placeholder="Permit / visa number"
             />
@@ -359,7 +374,9 @@ export default function PersonalDetailsSection({
             <input
               type="date"
               value={form.work_permit_expiry}
-              onChange={(e) => updateField("work_permit_expiry", e.target.value)}
+              onChange={(e) =>
+                updateField("work_permit_expiry", e.target.value)
+              }
               className={inputClass}
             />
           </Field>
@@ -375,7 +392,6 @@ export default function PersonalDetailsSection({
           </Field>
         </div>
       </div>
-
     </section>
   );
 }
