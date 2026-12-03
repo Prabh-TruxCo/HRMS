@@ -132,4 +132,8 @@ export type EmployeeForm = {
   certifications: EmployeeCertification[];
   documents: EmployeeDocument[];
   weekly_schedule_pattern: string;
+
+  profile_photo: File | null;
+
+  custom_fields: Record<string, unknown>;
 };

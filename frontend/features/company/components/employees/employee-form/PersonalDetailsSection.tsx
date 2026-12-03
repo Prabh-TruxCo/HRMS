@@ -1,43 +1,77 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { EmployeeFormField as Field, inputClass } from "./EmployeeFormField";
+import { EmployeeForm } from "./employeeForm.types";
 
-type PersonalDetails = {
-  first_name: string;
-  middle_name: string;
-  last_name: string;
-  display_name: string;
-  preferred_name: string;
-  employee_code: string;
-  date_of_birth: string;
-  gender: string;
-  marital_status: string;
-  nationality: string;
-  blood_group: string;
-  phone: string;
-  alternate_phone: string;
-  personal_email: string;
-  work_email: string;
-
-  pan_number: string;
-  aadhaar_number: string;
-  passport_number: string;
-  passport_expiry: string;
-  driving_license_number: string;
-  driving_license_expiry: string;
-  work_permit_number: string;
-  work_permit_expiry: string;
-  national_id: string;
-  height_cm: string;
-  weight_kg: string;
-};
+type PersonalDetails = Pick<
+  EmployeeForm,
+  | "first_name"
+  | "middle_name"
+  | "last_name"
+  | "display_name"
+  | "preferred_name"
+  | "employee_code"
+  | "date_of_birth"
+  | "gender"
+  | "marital_status"
+  | "nationality"
+  | "blood_group"
+  | "phone"
+  | "alternate_phone"
+  | "personal_email"
+  | "work_email"
+  | "pan_number"
+  | "aadhaar_number"
+  | "passport_number"
+  | "passport_expiry"
+  | "driving_license_number"
+  | "driving_license_expiry"
+  | "work_permit_number"
+  | "work_permit_expiry"
+  | "national_id"
+  | "height_cm"
+  | "weight_kg"
+  | "profile_photo"
+>;
 
 type PersonalDetailsSectionProps = {
   form: PersonalDetails;
-  updateField: <K extends keyof PersonalDetails>(
-    key: K,
-    value: PersonalDetails[K],
+  updateField: (
+    key: keyof PersonalDetails,
+    value: PersonalDetails[keyof PersonalDetails],
   ) => void;
   editingEmployee: boolean;
 };
+
+function ProfilePhotoPreview({ previewUrl }: { previewUrl: string | null }) {
+  if (!previewUrl) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        className="h-12 w-12 text-slate-400"
+      >
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </svg>
+    );
+  }
+
+  return (
+    <Image
+      src={previewUrl}
+      alt="Employee profile preview"
+      width={96}
+      height={96}
+      unoptimized
+      className="h-full w-full object-cover"
+    />
+  );
+}
 
 export default function PersonalDetailsSection({
   form,
@@ -45,9 +79,110 @@ export default function PersonalDetailsSection({
   editingEmployee,
 }: PersonalDetailsSectionProps) {
   const today = new Date().toISOString().split("T")[0];
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // Only clean up object URLs. No state updates inside this effect.
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const handlePhotoChange = (file?: File) => {
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png"];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("Please select a JPG or PNG image.");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Profile photo must be smaller than 5 MB.");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    const newPreviewUrl = URL.createObjectURL(file);
+
+    setPreviewUrl(newPreviewUrl);
+    updateField("profile_photo", file);
+  };
+
+  const removePhoto = () => {
+    setPreviewUrl(null);
+    updateField("profile_photo", null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   return (
     <section className="space-y-6">
+      {/* Profile Photo */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+            <ProfilePhotoPreview previewUrl={previewUrl} />
+          </div>
+
+          <div className="flex-1 space-y-2">
+            <div>
+              <h4 className="text-sm font-semibold text-slate-800">
+                Employee Profile Photo
+              </h4>
+
+              <p className="mt-1 text-xs text-slate-500">
+                Upload a photo to identify the employee. JPG or PNG, maximum 5
+                MB.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                className="hidden"
+                onChange={(e) => {
+                  handlePhotoChange(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white transition hover:bg-slate-700"
+              >
+                {previewUrl ? "Change Photo" : "Upload Photo"}
+              </button>
+
+              {form.profile_photo && (
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Personal Profile */}
       <div>
         <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">

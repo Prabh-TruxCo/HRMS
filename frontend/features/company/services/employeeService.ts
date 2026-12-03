@@ -67,6 +67,7 @@ export type Employee = {
   experiences?: EmployeeExperience[];
   certifications?: EmployeeCertification[];
   documents?: EmployeeDocument[];
+  custom_fields?: Record<string, unknown> | null;
 };
 
 export type EmployeePayload = {
@@ -296,6 +297,20 @@ export interface EmployeeFieldDefinition {
   is_searchable: boolean;
 }
 
+export type EmployeeFieldDefinitionPayload = {
+  field_key: string;
+  label: string;
+  section: string;
+  description?: string | null;
+  field_type: EmployeeFieldType;
+  is_required: boolean;
+  is_active: boolean;
+  display_order: number;
+  options_json?: EmployeeFieldOption[] | Record<string, unknown> | null;
+  validation_json?: Record<string, unknown> | null;
+  is_searchable: boolean;
+};
+
 export interface EmployeeFieldDefinitionList {
   fields: EmployeeFieldDefinition[];
   total: number;
@@ -326,4 +341,28 @@ export async function getEmployeeFieldDefinitions(
   }
 
   return (data as EmployeeFieldDefinitionList).fields ?? [];
+}
+
+
+/**
+ * Create a custom employee field for the selected company.
+ */
+export async function createEmployeeFieldDefinition(
+  companyId: number,
+  payload: EmployeeFieldDefinitionPayload,
+): Promise<EmployeeFieldDefinition> {
+  const response = await fetch(
+    `${API_URL}/companies/${companyId}/employees/field-definitions`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  return handleResponse<EmployeeFieldDefinition>(response);
 }

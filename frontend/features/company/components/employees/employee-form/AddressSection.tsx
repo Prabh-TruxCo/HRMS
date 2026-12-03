@@ -99,9 +99,9 @@ export default function AddressSection({
   updateField,
 }: AddressSectionProps) {
   const addresses = form.addresses ?? [];
-const [manualCityMode, setManualCityMode] = useState<
-  Record<number, boolean>
->({});
+  const [manualCityMode, setManualCityMode] = useState<Record<string, boolean>>(
+    {},
+  );
   const updateAddress = (
     index: number,
     field: string,
@@ -115,6 +115,10 @@ const [manualCityMode, setManualCityMode] = useState<
   };
 
   const addAddress = () => {
+    const hasActivePrimary = addresses.some(
+      (address) => address.is_active && address.is_primary,
+    );
+
     updateField("addresses", [
       ...addresses,
       {
@@ -125,7 +129,7 @@ const [manualCityMode, setManualCityMode] = useState<
         state: "",
         country: "India",
         postal_code: "",
-        is_primary: addresses.length === 0,
+        is_primary: !hasActivePrimary,
         effective_from: "",
         effective_to: "",
         is_active: true,
@@ -135,6 +139,8 @@ const [manualCityMode, setManualCityMode] = useState<
 
   // Keep exactly one primary address whenever addresses exist.
   const setPrimaryAddress = (index: number) => {
+    if (!addresses[index]?.is_active) return;
+
     updateField(
       "addresses",
       addresses.map((address, i) => ({
@@ -145,61 +151,63 @@ const [manualCityMode, setManualCityMode] = useState<
   };
 
   const toggleAddressActive = (index: number, isActive: boolean) => {
-    // Don't deactivate the primary address if no other active
-    // address is available to become primary.
-    if (!isActive && addresses[index].is_primary) {
-      const anotherActiveIndex = addresses.findIndex(
+    const currentAddress = addresses[index];
+
+    if (!currentAddress) return;
+
+    const updated = addresses.map((address, i) => ({
+      ...address,
+      is_active: i === index ? isActive : address.is_active,
+    }));
+
+    if (!isActive && currentAddress.is_primary) {
+      const nextPrimaryIndex = updated.findIndex(
         (address, i) => i !== index && address.is_active,
       );
 
-      if (anotherActiveIndex === -1) {
-        return;
-      }
-
-      updateField(
-        "addresses",
-        addresses.map((address, i) => ({
-          ...address,
-          is_active: i === index ? false : address.is_active,
-          is_primary: i === anotherActiveIndex,
-        })),
-      );
-
-      return;
+      updated.forEach((address, i) => {
+        address.is_primary = i === nextPrimaryIndex;
+      });
     }
 
-    updateAddress(index, "is_active", isActive);
+    if (
+      isActive &&
+      !updated.some((address) => address.is_active && address.is_primary)
+    ) {
+      updated[index].is_primary = true;
+    }
+
+    updateField("addresses", updated);
   };
 
   // If the primary address is removed, assign another address as primary.
   const removeAddress = (index: number) => {
+    const removedAddress = addresses[index];
+
     const remaining = addresses.filter((_, i) => i !== index);
 
-    if (remaining.length > 0) {
-      const removedPrimary = addresses[index]?.is_primary;
-
-      const existingPrimaryIndex = remaining.findIndex(
-        (address) => address.is_primary,
-      );
-
-      const nextPrimaryIndex =
-        removedPrimary || existingPrimaryIndex === -1
-          ? Math.max(
-              0,
-              remaining.findIndex((address) => address.is_active),
-            )
-          : existingPrimaryIndex;
-
-      updateField(
-        "addresses",
-        remaining.map((address, i) => ({
-          ...address,
-          is_primary: i === nextPrimaryIndex,
-        })),
-      );
-    } else {
+    if (remaining.length === 0) {
       updateField("addresses", []);
+      return;
     }
+
+    const hasActivePrimary = remaining.some(
+      (address) => address.is_active && address.is_primary,
+    );
+
+    const nextPrimaryIndex = remaining.findIndex(
+      (address) => address.is_active,
+    );
+
+    updateField(
+      "addresses",
+      remaining.map((address, i) => ({
+        ...address,
+        is_primary: hasActivePrimary
+          ? address.is_active && address.is_primary
+          : removedAddress?.is_primary && i === nextPrimaryIndex,
+      })),
+    );
   };
 
   const updateCountry = (index: number, country: string) => {
@@ -262,7 +270,8 @@ const [manualCityMode, setManualCityMode] = useState<
       ),
     );
   };
-
+  const getAddressKey = (address: (typeof addresses)[number], index: number) =>
+    String(address.id ?? `new-address-${index}`);
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
@@ -291,7 +300,7 @@ const [manualCityMode, setManualCityMode] = useState<
       {addresses.map((address, index) => {
         const stateOptions = getStateOptions(address.country);
         const cityOptions = getCityOptions(address.country, address.state);
-
+        const addressKey = getAddressKey(address, index);
         const invalidEffectiveDates =
           !!address.effective_from &&
           !!address.effective_to &&
@@ -422,77 +431,65 @@ const [manualCityMode, setManualCityMode] = useState<
                 />
               </label>
 
-             
-<div className="space-y-1 text-sm">
-  <label className="block">City</label>
+              <div className="space-y-1 text-sm">
+                <label className="block">City</label>
 
-  {manualCityMode[index] ? (
-    <div className="space-y-2">
-      <input
-        type="text"
-        value={address.city}
-        onChange={(e) =>
-          updateAddress(index, "city", e.target.value)
-        }
-        placeholder="Enter city name"
-        maxLength={100}
-        className={INPUT_CLASS}
-      />
+                {manualCityMode[addressKey] ? (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={address.city}
+                      onChange={(e) =>
+                        updateAddress(index, "city", e.target.value)
+                      }
+                      placeholder="Enter city name"
+                      maxLength={100}
+                      className={INPUT_CLASS}
+                    />
 
-      <button
-        type="button"
-        onClick={() => {
-          updateAddress(index, "city", "");
-          setManualCityMode((previous) => ({
-            ...previous,
-            [index]: false,
-          }));
-        }}
-        className="text-xs font-medium text-[var(--brand-color)] hover:underline"
-      >
-        Select from city list instead
-      </button>
-    </div>
-  ) : (
-    <div className="space-y-2">
-      <SearchableSelect
-        value={address.city}
-        placeholder="Select city"
-        searchPlaceholder="Search cities..."
-        disabled={
-          !stateOptions.some(
-            (state) =>
-              state.id.toLowerCase() ===
-              address.state.toLowerCase(),
-          )
-        }
-        searchOptions={createSearchOptions(cityOptions)}
-        selectedOption={
-          cityOptions.find(
-            (item) => item.id === address.city,
-          ) ?? null
-        }
-        onChange={(value) =>
-          updateAddress(index, "city", value)
-        }
-      />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setManualCityMode((previous) => ({
+                          ...previous,
+                          [addressKey]: false,
+                        }))
+                      }
+                      className="text-xs font-medium text-[var(--brand-color)] hover:underline"
+                    >
+                      Select from city list instead
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <SearchableSelect
+                      value={address.city}
+                      placeholder="Select city"
+                      searchPlaceholder="Search cities..."
+                      disabled={!cityOptions.length}
+                      searchOptions={createSearchOptions(cityOptions)}
+                      selectedOption={
+                        cityOptions.find((item) => item.id === address.city) ??
+                        null
+                      }
+                      onChange={(value) => updateAddress(index, "city", value)}
+                    />
 
-      <button
-        type="button"
-        onClick={() => {
-          setManualCityMode((previous) => ({
-            ...previous,
-            [index]: true,
-          }));
-        }}
-        className="text-xs font-medium text-[var(--brand-color)] hover:underline"
-      >
-        Can&apos;t find your city? Enter manually
-      </button>
-    </div>
-  )}
-</div>
-
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setManualCityMode((previous) => ({
+                          ...previous,
+                          [addressKey]: true,
+                        }))
+                      }
+                      className="text-xs font-medium text-[var(--brand-color)] hover:underline"
+                    >
+                      Can&apos;t find your city? Enter manually
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <label className="space-y-1 text-sm">
                 <span>Postal Code</span>
@@ -503,6 +500,7 @@ const [manualCityMode, setManualCityMode] = useState<
                   }
                   maxLength={20}
                   autoComplete="postal-code"
+                  placeholder="Enter postal code"
                   className={INPUT_CLASS}
                 />
               </label>

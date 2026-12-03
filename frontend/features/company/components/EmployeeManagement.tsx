@@ -29,8 +29,6 @@ import {
   type AuditLog,
 } from "@/features/company/services/auditLogService";
 
-import { inputClass } from "./employees/employee-form/EmployeeFormField";
-
 import PersonalDetailsSection from "./employees/employee-form/PersonalDetailsSection";
 import EmploymentDetailsSection from "./employees/employee-form/EmploymentDetailsSection";
 import JobDetailsSection from "./employees/employee-form/JobDetailsSection";
@@ -47,6 +45,7 @@ import AddressSection from "./employees/employee-form/AddressSection";
 import EmergencyContactSection from "./employees/employee-form/EmergencyContactSection";
 import QualificationsAdditionalSection from "./employees/employee-form/QualificationsAdditionalSection";
 import EmployeeDocumentsSection from "./employees/employee-form/EmployeeDocumentsSection";
+import AdditionalInformationSection from "./employees/employee-form/AdditionalInformationSection";
 
 type Props = {
   companyId: number | null;
@@ -125,6 +124,9 @@ const EMPTY_FORM: EmployeeForm = {
     "5th Saturday": "OFF",
     Sunday: "OFF",
   }),
+
+  profile_photo: null,
+  custom_fields: {},
 };
 
 const STATUSES = [
@@ -152,8 +154,16 @@ const EMPLOYEE_FORM_STEPS = [
     description: "Employment dates, status, shift, and attendance settings",
   },
   {
-    title: "Qualifications & Additional Information",
+    title: "Qualifications & Experience",
     description: "Education, previous experience, and certifications",
+  },
+  {
+    title: "Additional Information",
+    description: "Company custom fields and employee notes",
+  },
+  {
+    title: "Employee Documents",
+    description: "Upload and manage employee documents",
   },
 ] as const;
 
@@ -161,10 +171,10 @@ function toDateInput(value: string | null | undefined) {
   return value ? value.slice(0, 10) : "";
 }
 
-
 function toForm(employee: Employee): EmployeeForm {
   return {
     first_name: employee.first_name ?? "",
+    profile_photo: null,
     middle_name: employee.middle_name ?? "",
     last_name: employee.last_name ?? "",
     display_name: employee.display_name ?? "",
@@ -206,12 +216,11 @@ function toForm(employee: Employee): EmployeeForm {
 
     is_active: employee.is_active,
 
-    height_cm:
-      employee.height_cm == null ? "" : String(employee.height_cm),
-    weight_kg:
-      employee.weight_kg == null ? "" : String(employee.weight_kg),
+    height_cm: employee.height_cm == null ? "" : String(employee.height_cm),
+    weight_kg: employee.weight_kg == null ? "" : String(employee.weight_kg),
 
     notes: employee.notes ?? "",
+    custom_fields: employee.custom_fields ?? {},
 
     department_id:
       employee.department_id == null ? "" : String(employee.department_id),
@@ -334,7 +343,6 @@ function toForm(employee: Employee): EmployeeForm {
   };
 }
 
-
 function toPayload(form: EmployeeForm): EmployeePayload {
   let weeklySchedulePattern: Record<string, "WORKING" | "OFF"> | null = null;
 
@@ -403,6 +411,7 @@ function toPayload(form: EmployeeForm): EmployeePayload {
         : null,
 
     notes: form.notes.trim() || null,
+    custom_fields: form.custom_fields ?? {},
 
     department_id: form.department_id ? Number(form.department_id) : null,
     designation_id: form.designation_id ? Number(form.designation_id) : null,
@@ -628,6 +637,33 @@ export default function EmployeeManagement({ companyId }: Props) {
       cancelled = true;
     };
   }, [companyId]);
+
+  const refreshCustomFieldDefinitions = async () => {
+    if (!companyId) {
+      setCustomFieldDefinitions([]);
+      return;
+    }
+
+    setCustomFieldsLoading(true);
+
+    try {
+      const definitions = await getEmployeeFieldDefinitions(companyId);
+
+      setCustomFieldDefinitions(
+        definitions
+          .filter((field) => field.is_active)
+          .sort(
+            (a, b) =>
+              a.display_order - b.display_order ||
+              a.label.localeCompare(b.label),
+          ),
+      );
+    } catch (err) {
+      console.error("Failed to refresh employee field definitions:", err);
+    } finally {
+      setCustomFieldsLoading(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -908,149 +944,173 @@ export default function EmployeeManagement({ companyId }: Props) {
   }
 
   function validateFormStep(step: number): boolean {
-    if (step === 0) {
-      if (!form.first_name.trim()) {
-        setError("First name is required before continuing.");
+    // if (step === 0) {
+    //   if (!form.first_name.trim()) {
+    //     setError("First name is required before continuing.");
+    //     return false;
+    //   }
+
+    //   if (form.personal_email.trim()) {
+    //     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    //     if (!emailRegex.test(form.personal_email.trim())) {
+    //       setError("Please enter a valid personal email address.");
+    //       return false;
+    //     }
+    //   }
+
+    //   if (form.date_of_birth) {
+    //     const today = new Date();
+
+    //     const todayString = [
+    //       today.getFullYear(),
+    //       String(today.getMonth() + 1).padStart(2, "0"),
+    //       String(today.getDate()).padStart(2, "0"),
+    //     ].join("-");
+
+    //     if (form.date_of_birth > todayString) {
+    //       setError("Date of birth cannot be in the future.");
+    //       return false;
+    //     }
+    //   }
+    //   const phoneRegex = /^\+?[\d\s\-()]+$/;
+
+    //   if (form.phone.trim()) {
+    //     const digits = form.phone.replace(/\D/g, "");
+
+    //     if (
+    //       !phoneRegex.test(form.phone.trim()) ||
+    //       digits.length < 7 ||
+    //       digits.length > 15
+    //     ) {
+    //       setError("Please enter a valid phone number.");
+    //       return false;
+    //     }
+    //   }
+
+    //   if (form.alternate_phone.trim()) {
+    //     const digits = form.alternate_phone.replace(/\D/g, "");
+
+    //     if (
+    //       !phoneRegex.test(form.alternate_phone.trim()) ||
+    //       digits.length < 7 ||
+    //       digits.length > 15
+    //     ) {
+    //       setError("Please enter a valid alternate phone number.");
+    //       return false;
+    //     }
+    //   }
+    // }
+    // if (step === 1) {
+    //   if (showDepartments && !form.department_id) {
+    //     setError("Please select a department.");
+    //     return false;
+    //   }
+
+    //   if (showDesignations && !form.designation_id) {
+    //     setError("Please select a designation.");
+    //     return false;
+    //   }
+
+    //   if (showTeams && form.department_id && !form.team_id) {
+    //     setError("Please select a team.");
+    //     return false;
+    //   }
+
+    //   if (showBranches && !form.branch_id) {
+    //     setError("Please select a branch.");
+    //     return false;
+    //   }
+
+    //   if (showBranches && form.branch_id && !form.office_location_id) {
+    //     setError("Please select an office location.");
+    //     return false;
+    //   }
+
+    //   if (showSites && !form.site_id) {
+    //     setError("Please select a site.");
+    //     return false;
+    //   }
+
+    //   if (showPosts && form.site_id && !form.post_id) {
+    //     setError("Please select a post.");
+    //     return false;
+    //   }
+
+    //   if (!form.employment_type_id) {
+    //     setError("Please select an employment type.");
+    //     return false;
+    //   }
+    // }
+    // if (step === 2) {
+    //   if (!form.employment_status) {
+    //     setError("Please select an employment status.");
+    //     return false;
+    //   }
+
+    //   if (!form.joining_date) {
+    //     setError("Joining date is required.");
+    //     return false;
+    //   }
+
+    //   if (
+    //     form.probation_end_date &&
+    //     form.probation_end_date < form.joining_date
+    //   ) {
+    //     setError("Probation end date cannot be before joining date.");
+    //     return false;
+    //   }
+
+    //   if (
+    //     form.confirmation_date &&
+    //     form.confirmation_date < form.joining_date
+    //   ) {
+    //     setError("Confirmation date cannot be before joining date.");
+    //     return false;
+    //   }
+
+    //   if (
+    //     form.employment_end_date &&
+    //     form.employment_end_date < form.joining_date
+    //   ) {
+    //     setError("Employment end date cannot be before joining date.");
+    //     return false;
+    //   }
+
+    //   if (
+    //     form.probation_end_date &&
+    //     form.confirmation_date &&
+    //     form.confirmation_date < form.probation_end_date
+    //   ) {
+    //     setError("Confirmation date cannot be before probation end date.");
+    //     return false;
+    //   }
+    // }
+    if (step === 4) {
+      if (customFieldsLoading) {
+        setError("Please wait while custom employee fields are loading.");
         return false;
       }
 
-      if (form.personal_email.trim()) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const requiredFields = customFieldDefinitions.filter(
+        (field) => field.is_active && field.is_required,
+      );
 
-        if (!emailRegex.test(form.personal_email.trim())) {
-          setError("Please enter a valid personal email address.");
-          return false;
-        }
-      }
+      for (const field of requiredFields) {
+        const value = form.custom_fields?.[field.field_key];
 
-      if (form.date_of_birth) {
-        const today = new Date();
+        const isEmpty =
+          value === null ||
+          value === undefined ||
+          (typeof value === "string" && value.trim() === "") ||
+          (Array.isArray(value) && value.length === 0);
 
-        const todayString = [
-          today.getFullYear(),
-          String(today.getMonth() + 1).padStart(2, "0"),
-          String(today.getDate()).padStart(2, "0"),
-        ].join("-");
-
-        if (form.date_of_birth > todayString) {
-          setError("Date of birth cannot be in the future.");
-          return false;
-        }
-      }
-      const phoneRegex = /^\+?[\d\s\-()]+$/;
-
-      if (form.phone.trim()) {
-        const digits = form.phone.replace(/\D/g, "");
-
-        if (
-          !phoneRegex.test(form.phone.trim()) ||
-          digits.length < 7 ||
-          digits.length > 15
-        ) {
-          setError("Please enter a valid phone number.");
-          return false;
-        }
-      }
-
-      if (form.alternate_phone.trim()) {
-        const digits = form.alternate_phone.replace(/\D/g, "");
-
-        if (
-          !phoneRegex.test(form.alternate_phone.trim()) ||
-          digits.length < 7 ||
-          digits.length > 15
-        ) {
-          setError("Please enter a valid alternate phone number.");
+        if (isEmpty) {
+          setError(`${field.label} is required.`);
           return false;
         }
       }
     }
-    if (step === 1) {
-      if (showDepartments && !form.department_id) {
-        setError("Please select a department.");
-        return false;
-      }
-
-      if (showDesignations && !form.designation_id) {
-        setError("Please select a designation.");
-        return false;
-      }
-
-      if (showTeams && form.department_id && !form.team_id) {
-        setError("Please select a team.");
-        return false;
-      }
-
-      if (showBranches && !form.branch_id) {
-        setError("Please select a branch.");
-        return false;
-      }
-
-      if (showBranches && form.branch_id && !form.office_location_id) {
-        setError("Please select an office location.");
-        return false;
-      }
-
-      if (showSites && !form.site_id) {
-        setError("Please select a site.");
-        return false;
-      }
-
-      if (showPosts && form.site_id && !form.post_id) {
-        setError("Please select a post.");
-        return false;
-      }
-
-      if (!form.employment_type_id) {
-        setError("Please select an employment type.");
-        return false;
-      }
-    }
-    if (step === 2) {
-      if (!form.employment_status) {
-        setError("Please select an employment status.");
-        return false;
-      }
-
-      if (!form.joining_date) {
-        setError("Joining date is required.");
-        return false;
-      }
-
-      if (
-        form.probation_end_date &&
-        form.probation_end_date < form.joining_date
-      ) {
-        setError("Probation end date cannot be before joining date.");
-        return false;
-      }
-
-      if (
-        form.confirmation_date &&
-        form.confirmation_date < form.joining_date
-      ) {
-        setError("Confirmation date cannot be before joining date.");
-        return false;
-      }
-
-      if (
-        form.employment_end_date &&
-        form.employment_end_date < form.joining_date
-      ) {
-        setError("Employment end date cannot be before joining date.");
-        return false;
-      }
-
-      if (
-        form.probation_end_date &&
-        form.confirmation_date &&
-        form.confirmation_date < form.probation_end_date
-      ) {
-        setError("Confirmation date cannot be before probation end date.");
-        return false;
-      }
-    }
-
     setError(null);
     return true;
   }
@@ -1565,19 +1625,10 @@ export default function EmployeeManagement({ companyId }: Props) {
                   )}
 
                   {activeFormStep === 3 && (
-                    <>
-                      <QualificationsAdditionalSection
-                        form={form}
-                        updateField={updateField}
-                      />
-
-                      <EmployeeDocumentsSection
-                        documents={form.documents}
-                        onChange={(documents) =>
-                          updateField("documents", documents)
-                        }
-                      />
-                    </>
+                    <QualificationsAdditionalSection
+                      form={form}
+                      updateField={updateField}
+                    />
                   )}
 
                   {activeFormStep === 1 && (
@@ -1602,40 +1653,27 @@ export default function EmployeeManagement({ companyId }: Props) {
                         showSites={showSites}
                         showPosts={showPosts}
                       />
-
-                      <section>
-                        <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                          Notes
-                        </h4>
-
-                        <textarea
-                          rows={3}
-                          value={form.notes}
-                          onChange={(event) =>
-                            updateField("notes", event.target.value)
-                          }
-                          className={`${inputClass} h-auto py-2`}
-                          placeholder="Optional notes"
-                        />
-                      </section>
-
-                      {customFieldsLoading && (
-                        <p className="text-xs text-slate-500">
-                          Loading custom employee fields...
-                        </p>
-                      )}
-
-                      {customFieldDefinitions.length > 0 && (
-                        <section>
-                          <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            Custom Employee Fields
-                          </h4>
-                          <p className="text-xs text-slate-500">
-                            Custom field values are not yet wired into the form.
-                          </p>
-                        </section>
-                      )}
                     </>
+                  )}
+
+                  {activeFormStep === 4 && (
+                    <AdditionalInformationSection
+                      form={form}
+                      updateField={updateField}
+                      customFieldDefinitions={customFieldDefinitions}
+                      customFieldsLoading={customFieldsLoading}
+                      companyId={companyId}
+                      onRefreshCustomFields={refreshCustomFieldDefinitions}
+                    />
+                  )}
+
+                  {activeFormStep === 5 && (
+                    <EmployeeDocumentsSection
+                      documents={form.documents}
+                      onChange={(documents) =>
+                        updateField("documents", documents)
+                      }
+                    />
                   )}
                 </div>
 

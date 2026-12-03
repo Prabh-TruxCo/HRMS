@@ -206,7 +206,11 @@ export default function JobDetailsSection({
               (id) => getOfficeLocation(companyId, Number(form.branch_id), id),
               setSelectedOfficeLocation,
             )
-          : Promise.resolve(),
+          : Promise.resolve().then(() => {
+              if (!cancelled) {
+                setSelectedOfficeLocation(null);
+              }
+            }),
         loadManager(),
       ]);
     };
@@ -427,211 +431,250 @@ export default function JobDetailsSection({
   );
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
+      {/* Section heading */}
       <div>
-        <h3 className="text-base font-semibold text-gray-900">
-          Job Assignments
-        </h3>
+        <h3 className="text-base font-semibold text-gray-900">Job Details</h3>
         <p className="mt-1 text-sm text-gray-500">
-          Configure the employee&apos;s organization, work location, employment
-          type, and reporting manager.
+          Assign the employee to the appropriate department, work location,
+          employment type, and reporting structure.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {showDepartments && (
-          <Field label="Department">
+      {/* Organization & Role */}
+      <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+        <div className="mb-4">
+          <h4 className="text-sm font-semibold text-gray-800">
+            Organization & Role
+          </h4>
+          <p className="mt-1 text-xs text-gray-500">
+            Define the employee&apos;s position within the organization.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {showDepartments && (
+            <Field label="Department">
+              <SearchableSelect
+                key={`department-${companyId}`}
+                searchOptions={searchDepartments}
+                value={form.department_id}
+                selectedOption={
+                  departments.find(
+                    (item) => String(item.id) === form.department_id,
+                  ) ??
+                  (selectedDepartment &&
+                  String(selectedDepartment.id) === form.department_id
+                    ? selectedDepartment
+                    : null)
+                }
+                onChange={(value) => {
+                  updateField("department_id", value);
+                  updateField("team_id", "");
+                }}
+                placeholder="Select department"
+                searchPlaceholder="Search departments..."
+                disabled={loading}
+              />
+            </Field>
+          )}
+
+          {showDesignations && (
+            <Field label="Designation">
+              <SearchableSelect
+                key={`designation-${companyId}`}
+                searchOptions={searchDesignations}
+                value={form.designation_id}
+                selectedOption={
+                  designations.find(
+                    (item) => String(item.id) === form.designation_id,
+                  ) ??
+                  (selectedDesignation &&
+                  String(selectedDesignation.id) === form.designation_id
+                    ? selectedDesignation
+                    : null)
+                }
+                onChange={(value) => updateField("designation_id", value)}
+                placeholder="Select designation"
+                searchPlaceholder="Search designations..."
+                disabled={loading}
+              />
+            </Field>
+          )}
+
+          {showTeams && (
+            <Field label="Team">
+              <SearchableSelect
+                key={`team-${companyId}-${form.department_id}`}
+                searchOptions={searchTeams}
+                value={form.team_id}
+                selectedOption={
+                  teams.find((item) => String(item.id) === form.team_id) ??
+                  (selectedTeam && String(selectedTeam.id) === form.team_id
+                    ? selectedTeam
+                    : null)
+                }
+                onChange={(value) => updateField("team_id", value)}
+                placeholder="Select team"
+                searchPlaceholder="Search teams..."
+                disabled={loading || !showDepartments || !form.department_id}
+              />
+            </Field>
+          )}
+
+          <Field label="Employment Type">
             <SearchableSelect
-              key={`department-${companyId}`}
-              searchOptions={searchDepartments}
-              value={form.department_id}
+              key={`employment-type-${companyId}`}
+              searchOptions={searchEmploymentTypes}
+              value={form.employment_type_id}
               selectedOption={
-                departments.find(
-                  (item) => String(item.id) === form.department_id,
-                ) ??
-                (selectedDepartment &&
-                String(selectedDepartment.id) === form.department_id
-                  ? selectedDepartment
-                  : null)
+                employmentTypes.find(
+                  (item) => String(item.id) === form.employment_type_id,
+                ) ?? null
               }
-              onChange={(value) => {
-                updateField("department_id", value);
-                updateField("team_id", "");
-              }}
-              placeholder="Select department"
-              searchPlaceholder="Search departments..."
+              onChange={(value) => updateField("employment_type_id", value)}
+              placeholder="Select employment type"
+              searchPlaceholder="Search employment types..."
               disabled={loading}
             />
           </Field>
-        )}
+        </div>
+      </div>
 
-        {showDesignations && (
-          <Field label="Designation">
+      {/* Work Location */}
+      <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+        <div className="mb-4">
+          <h4 className="text-sm font-semibold text-gray-800">Work Location</h4>
+          <p className="mt-1 text-xs text-gray-500">
+            Specify where the employee will be assigned to work.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {showBranches && (
+            <Field label="Branch">
+              <SearchableSelect
+                key={`branch-${companyId}`}
+                searchOptions={searchBranches}
+                value={form.branch_id}
+                selectedOption={
+                  branches.find((item) => String(item.id) === form.branch_id) ??
+                  (selectedBranch &&
+                  String(selectedBranch.id) === form.branch_id
+                    ? selectedBranch
+                    : null)
+                }
+                onChange={(value) => {
+                  updateField("branch_id", value);
+                  updateField("office_location_id", "");
+                }}
+                placeholder="Select branch"
+                searchPlaceholder="Search branches..."
+                disabled={loading}
+              />
+            </Field>
+          )}
+
+          {showBranches && (
+            <Field label="Office Location">
+              <SearchableSelect
+                key={`office-location-${companyId}-${form.branch_id}`}
+                searchOptions={searchOfficeLocations}
+                value={form.office_location_id}
+                selectedOption={
+                  selectedOfficeLocation &&
+                  String(selectedOfficeLocation.id) === form.office_location_id
+                    ? selectedOfficeLocation
+                    : null
+                }
+                onChange={(value) => updateField("office_location_id", value)}
+                placeholder={
+                  form.branch_id
+                    ? "Select office location"
+                    : "Select branch first"
+                }
+                searchPlaceholder="Search office locations..."
+                disabled={loading || !form.branch_id}
+              />
+            </Field>
+          )}
+
+          {showSites && (
+            <Field label="Site">
+              <SearchableSelect
+                key={`site-${companyId}`}
+                searchOptions={searchSites}
+                value={form.site_id}
+                selectedOption={
+                  sites.find((item) => String(item.id) === form.site_id) ??
+                  (selectedSite && String(selectedSite.id) === form.site_id
+                    ? selectedSite
+                    : null)
+                }
+                onChange={(value) => {
+                  updateField("site_id", value);
+                  updateField("post_id", "");
+                }}
+                placeholder="Select site"
+                searchPlaceholder="Search sites..."
+                disabled={loading}
+              />
+            </Field>
+          )}
+
+          {showPosts && (
+            <Field label="Post">
+              <SearchableSelect
+                key={`post-${companyId}-${form.site_id}`}
+                searchOptions={searchPosts}
+                value={form.post_id}
+                selectedOption={
+                  posts.find((item) => String(item.id) === form.post_id) ??
+                  (selectedPost && String(selectedPost.id) === form.post_id
+                    ? selectedPost
+                    : null)
+                }
+                onChange={(value) => updateField("post_id", value)}
+                placeholder="Select post"
+                searchPlaceholder="Search posts..."
+                disabled={loading || !showSites || !form.site_id}
+              />
+            </Field>
+          )}
+        </div>
+      </div>
+
+      {/* Reporting */}
+      <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+        <div className="mb-4">
+          <h4 className="text-sm font-semibold text-gray-800">
+            Reporting Structure
+          </h4>
+          <p className="mt-1 text-xs text-gray-500">
+            Select the employee&apos;s immediate reporting manager.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field label="Reporting Manager">
             <SearchableSelect
-              key={`designation-${companyId}`}
-              searchOptions={searchDesignations}
-              value={form.designation_id}
+              key={`manager-${companyId}`}
+              searchOptions={searchManagers}
+              value={form.manager_id}
               selectedOption={
-                designations.find(
-                  (item) => String(item.id) === form.designation_id,
-                ) ??
-                (selectedDesignation &&
-                String(selectedDesignation.id) === form.designation_id
-                  ? selectedDesignation
+                managers.find((item) => String(item.id) === form.manager_id) ??
+                (selectedManager &&
+                String(selectedManager.id) === form.manager_id
+                  ? selectedManager
                   : null)
               }
-              onChange={(value) => updateField("designation_id", value)}
-              placeholder="Select designation"
-              searchPlaceholder="Search designations..."
+              onChange={(value) => updateField("manager_id", value)}
+              placeholder="Select reporting manager"
+              searchPlaceholder="Search employees..."
               disabled={loading}
             />
           </Field>
-        )}
-
-        {showTeams && (
-          <Field label="Team">
-            <SearchableSelect
-              key={`team-${companyId}-${form.department_id}`}
-              searchOptions={searchTeams}
-              value={form.team_id}
-              selectedOption={
-                teams.find((item) => String(item.id) === form.team_id) ??
-                (selectedTeam && String(selectedTeam.id) === form.team_id
-                  ? selectedTeam
-                  : null)
-              }
-              onChange={(value) => updateField("team_id", value)}
-              placeholder="Select team"
-              searchPlaceholder="Search teams..."
-              disabled={loading || !showDepartments || !form.department_id}
-            />
-          </Field>
-        )}
-
-        {showBranches && (
-          <Field label="Branch">
-            <SearchableSelect
-              key={`branch-${companyId}`}
-              searchOptions={searchBranches}
-              value={form.branch_id}
-              selectedOption={
-                branches.find((item) => String(item.id) === form.branch_id) ??
-                (selectedBranch && String(selectedBranch.id) === form.branch_id
-                  ? selectedBranch
-                  : null)
-              }
-              onChange={(value) => {
-                updateField("branch_id", value);
-                updateField("office_location_id", "");
-              }}
-              placeholder="Select branch"
-              searchPlaceholder="Search branches..."
-              disabled={loading}
-            />
-          </Field>
-        )}
-
-        {showBranches && (
-          <Field label="Office Location">
-            <SearchableSelect
-              key={`office-location-${companyId}-${form.branch_id}`}
-              searchOptions={searchOfficeLocations}
-              value={form.office_location_id}
-              selectedOption={
-                selectedOfficeLocation &&
-                String(selectedOfficeLocation.id) === form.office_location_id
-                  ? selectedOfficeLocation
-                  : null
-              }
-              onChange={(value) => updateField("office_location_id", value)}
-              placeholder={
-                form.branch_id
-                  ? "Select office location"
-                  : "Select branch first"
-              }
-              searchPlaceholder="Search office locations..."
-              disabled={loading || !form.branch_id}
-            />
-          </Field>
-        )}
-
-        {showSites && (
-          <Field label="Site">
-            <SearchableSelect
-              key={`site-${companyId}`}
-              searchOptions={searchSites}
-              value={form.site_id}
-              selectedOption={
-                sites.find((item) => String(item.id) === form.site_id) ??
-                (selectedSite && String(selectedSite.id) === form.site_id
-                  ? selectedSite
-                  : null)
-              }
-              onChange={(value) => {
-                updateField("site_id", value);
-                updateField("post_id", "");
-              }}
-              placeholder="Select site"
-              searchPlaceholder="Search sites..."
-              disabled={loading}
-            />
-          </Field>
-        )}
-
-        {showPosts && (
-          <Field label="Post">
-            <SearchableSelect
-              key={`post-${companyId}-${form.site_id}`}
-              searchOptions={searchPosts}
-              value={form.post_id}
-              selectedOption={
-                posts.find((item) => String(item.id) === form.post_id) ??
-                (selectedPost && String(selectedPost.id) === form.post_id
-                  ? selectedPost
-                  : null)
-              }
-              onChange={(value) => updateField("post_id", value)}
-              placeholder="Select post"
-              searchPlaceholder="Search posts..."
-              disabled={loading || !showSites || !form.site_id}
-            />
-          </Field>
-        )}
-
-        <Field label="Employment Type">
-          <SearchableSelect
-            key={`employment-type-${companyId}`}
-            searchOptions={searchEmploymentTypes}
-            value={form.employment_type_id}
-            selectedOption={
-              employmentTypes.find(
-                (item) => String(item.id) === form.employment_type_id,
-              ) ?? null
-            }
-            onChange={(value) => updateField("employment_type_id", value)}
-            placeholder="Select employment type"
-            searchPlaceholder="Search employment types..."
-            disabled={loading}
-          />
-        </Field>
-
-        <Field label="Reporting Manager">
-          <SearchableSelect
-            key={`manager-${companyId}`}
-            searchOptions={searchManagers}
-            value={form.manager_id}
-            selectedOption={
-              managers.find((item) => String(item.id) === form.manager_id) ??
-              (selectedManager && String(selectedManager.id) === form.manager_id
-                ? selectedManager
-                : null)
-            }
-            onChange={(value) => updateField("manager_id", value)}
-            placeholder="Select reporting manager"
-            searchPlaceholder="Search employees..."
-            disabled={loading}
-          />
-        </Field>
+        </div>
       </div>
     </section>
   );
