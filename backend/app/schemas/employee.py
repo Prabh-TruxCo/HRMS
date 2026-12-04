@@ -4,6 +4,121 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class EmployeeAddressRequest(BaseModel):
+    id: int | None = None
+    address_type: str
+    address_line_1: str
+    address_line_2: str | None = None
+    city: str | None = None
+    state: str | None = None
+    country: str | None = None
+    postal_code: str | None = None
+    is_primary: bool = False
+    effective_from: date | None = None
+    effective_to: date | None = None
+    is_active: bool = True
+
+
+class EmployeeEmergencyContactRequest(BaseModel):
+    id: int | None = None
+    name: str
+    relationship: str | None = None
+    phone: str
+    alternate_phone: str | None = None
+    email: str | None = None
+    priority: int = 1
+    is_primary: bool = False
+    effective_from: date | None = None
+    effective_to: date | None = None
+    is_active: bool = True
+
+
+class EmployeeQualificationRequest(BaseModel):
+    id: int | None = None
+    qualification: str
+    specialization: str | None = None
+    institution: str | None = None
+    university: str | None = None
+    start_date: date | None = None
+    completion_date: date | None = None
+    grade: str | None = None
+    percentage: str | None = None
+    description: str | None = None
+
+
+class EmployeeExperienceRequest(BaseModel):
+    id: int | None = None
+    company_name: str
+    job_title: str | None = None
+    employment_type: str | None = None
+    location: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    is_current: bool = False
+    description: str | None = None
+
+
+class EmployeeCertificationRequest(BaseModel):
+    id: int | None = None
+    certification_name: str
+    issuing_organization: str | None = None
+    credential_id: str | None = None
+    credential_url: str | None = None
+    issue_date: date | None = None
+    expiry_date: date | None = None
+    does_not_expire: bool = False
+    description: str | None = None
+
+
+class EmployeeDocumentRequest(BaseModel):
+    id: int | None = None
+    document_name: str
+    document_type: str | None = None
+    document_number: str | None = None
+    issue_date: date | None = None
+    expiry_date: date | None = None
+    description: str | None = None
+
+
+class EmployeeAddressResponse(EmployeeAddressRequest):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeEmergencyContactResponse(EmployeeEmergencyContactRequest):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeQualificationResponse(EmployeeQualificationRequest):
+    id: int
+    file_name: str | None = None
+    file_size: int | None = None
+    file_url: str | None = None
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeExperienceResponse(EmployeeExperienceRequest):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeCertificationResponse(EmployeeCertificationRequest):
+    id: int
+    file_name: str | None = None
+    file_size: int | None = None
+    file_url: str | None = None
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeDocumentResponse(EmployeeDocumentRequest):
+    id: int
+    file_name: str | None = None
+    file_size: int | None = None
+    file_url: str | None = None
+    model_config = ConfigDict(from_attributes=True)
+
+
 class EmployeeCreateRequest(BaseModel):
     employee_code: str | None = Field(default=None, min_length=1, max_length=50)
 
@@ -44,6 +159,33 @@ class EmployeeCreateRequest(BaseModel):
     notes: str | None = None
 
     custom_fields: dict[str, Any] = Field(default_factory=dict)
+    preferred_name: str | None = None
+    marital_status: str | None = None
+    nationality: str | None = None
+    blood_group: str | None = None
+
+    pan_number: str | None = None
+    aadhaar_number: str | None = None
+    passport_number: str | None = None
+    passport_expiry: date | None = None
+    driving_license_number: str | None = None
+    driving_license_expiry: date | None = None
+    work_permit_number: str | None = None
+    work_permit_expiry: date | None = None
+    national_id: str | None = None
+
+    scheduling_type: str = "ROSTER_BASED"
+    default_shift_id: int | None = None
+    weekly_schedule_pattern: dict[str, str] | None = None
+
+    addresses: list[EmployeeAddressRequest] = Field(default_factory=list)
+    emergency_contacts: list[EmployeeEmergencyContactRequest] = Field(
+        default_factory=list
+    )
+    qualifications: list[EmployeeQualificationRequest] = Field(default_factory=list)
+    experiences: list[EmployeeExperienceRequest] = Field(default_factory=list)
+    certifications: list[EmployeeCertificationRequest] = Field(default_factory=list)
+    documents: list[EmployeeDocumentRequest] = Field(default_factory=list)
 
 
 class EmployeeUpdateRequest(BaseModel):
@@ -84,6 +226,31 @@ class EmployeeUpdateRequest(BaseModel):
     notes: str | None = None
 
     custom_fields: dict[str, Any] = Field(default_factory=dict)
+    preferred_name: str | None = None
+    marital_status: str | None = None
+    nationality: str | None = None
+    blood_group: str | None = None
+
+    pan_number: str | None = None
+    aadhaar_number: str | None = None
+    passport_number: str | None = None
+    passport_expiry: date | None = None
+    driving_license_number: str | None = None
+    driving_license_expiry: date | None = None
+    work_permit_number: str | None = None
+    work_permit_expiry: date | None = None
+    national_id: str | None = None
+
+    scheduling_type: str | None = None
+    default_shift_id: int | None = None
+    weekly_schedule_pattern: dict[str, str] | None = None
+
+    addresses: list[EmployeeAddressRequest] | None = None
+    emergency_contacts: list[EmployeeEmergencyContactRequest] | None = None
+    qualifications: list[EmployeeQualificationRequest] | None = None
+    experiences: list[EmployeeExperienceRequest] | None = None
+    certifications: list[EmployeeCertificationRequest] | None = None
+    documents: list[EmployeeDocumentRequest] | None = None
 
 
 class EmployeeResponse(BaseModel):
@@ -126,9 +293,42 @@ class EmployeeResponse(BaseModel):
     height_cm: float | None
     weight_kg: float | None
     notes: str | None
+    custom_fields: dict[str, Any] = Field(default_factory=dict)
 
     created_at: datetime
     updated_at: datetime
+
+    preferred_name: str | None = None
+    marital_status: str | None = None
+    nationality: str | None = None
+    blood_group: str | None = None
+
+    # Do not expose raw identity numbers in general employee responses.
+    pan_number: str | None = None
+    aadhaar_number: str | None = None
+    passport_number: str | None = None
+    passport_expiry: date | None = None
+    driving_license_number: str | None = None
+    driving_license_expiry: date | None = None
+    work_permit_number: str | None = None
+    work_permit_expiry: date | None = None
+    national_id: str | None = None
+
+    scheduling_type: str = "ROSTER_BASED"
+    default_shift_id: int | None = None
+    weekly_schedule_pattern: dict[str, str] | None = None
+
+    profile_photo_url: str | None = None
+    profile_photo_name: str | None = None
+
+    addresses: list[EmployeeAddressResponse] = Field(default_factory=list)
+    emergency_contacts: list[EmployeeEmergencyContactResponse] = Field(
+        default_factory=list
+    )
+    qualifications: list[EmployeeQualificationResponse] = Field(default_factory=list)
+    experiences: list[EmployeeExperienceResponse] = Field(default_factory=list)
+    certifications: list[EmployeeCertificationResponse] = Field(default_factory=list)
+    documents: list[EmployeeDocumentResponse] = Field(default_factory=list)
 
 
 class EmployeeListResponse(BaseModel):

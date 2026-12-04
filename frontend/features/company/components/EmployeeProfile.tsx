@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -22,7 +21,7 @@ import {
 
 type Props = {
   companyId: number;
-  
+
   employeeId: number;
 };
 
@@ -70,11 +69,7 @@ function formatDate(value: string | null) {
 function fullName(employee: Employee) {
   return (
     employee.display_name ||
-    [
-      employee.first_name,
-      employee.middle_name,
-      employee.last_name,
-    ]
+    [employee.first_name, employee.middle_name, employee.last_name]
       .filter(Boolean)
       .join(" ")
   );
@@ -87,15 +82,11 @@ function prettyLabel(value: string) {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-export default function EmployeeProfile({
-  companyId,
-  employeeId,
-}: Props) {
+export default function EmployeeProfile({ companyId, employeeId }: Props) {
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeSection, setActiveSection] =
-    useState<Section>("overview");
+  const [activeSection, setActiveSection] = useState<Section>("overview");
 
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +137,7 @@ export default function EmployeeProfile({
           {error ?? "Employee not found."}
         </p>
         <Link
-          href="/organization/employees"
+          href="/employees"
           className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-red-700"
         >
           <ArrowLeft size={16} />
@@ -172,7 +163,7 @@ export default function EmployeeProfile({
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <Link
-        href="/organization/employees"
+        href="/employees"
         className="inline-flex items-center gap-2 text-sm text-slate-500 transition hover:text-slate-900"
       >
         <ArrowLeft size={16} />
@@ -300,7 +291,10 @@ export default function EmployeeProfile({
                 label="Employment Status"
                 value={prettyLabel(employee.employment_status)}
               />
-              <Detail label="Joining Date" value={formatDate(employee.joining_date)} />
+              <Detail
+                label="Joining Date"
+                value={formatDate(employee.joining_date)}
+              />
               <Detail label="Department ID" value={employee.department_id} />
               <Detail label="Designation ID" value={employee.designation_id} />
             </div>
@@ -319,12 +313,21 @@ export default function EmployeeProfile({
               <Detail label="Middle Name" value={employee.middle_name} />
               <Detail label="Last Name" value={employee.last_name} />
               <Detail label="Display Name" value={employee.display_name} />
-              <Detail label="Date of Birth" value={formatDate(employee.date_of_birth)} />
-              <Detail label="Gender" value={employee.gender ? prettyLabel(employee.gender) : null} />
+              <Detail
+                label="Date of Birth"
+                value={formatDate(employee.date_of_birth)}
+              />
+              <Detail
+                label="Gender"
+                value={employee.gender ? prettyLabel(employee.gender) : null}
+              />
               <Detail label="Personal Email" value={employee.personal_email} />
               <Detail label="Work Email" value={employee.work_email} />
               <Detail label="Phone" value={employee.phone} />
-              <Detail label="Alternate Phone" value={employee.alternate_phone} />
+              <Detail
+                label="Alternate Phone"
+                value={employee.alternate_phone}
+              />
               <Detail label="Height (cm)" value={employee.height_cm} />
               <Detail label="Weight (kg)" value={employee.weight_kg} />
             </div>
@@ -340,12 +343,30 @@ export default function EmployeeProfile({
 
             <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
               <Detail label="Employee Code" value={employee.employee_code} />
-              <Detail label="Joining Date" value={formatDate(employee.joining_date)} />
-              <Detail label="Probation End Date" value={formatDate(employee.probation_end_date)} />
-              <Detail label="Confirmation Date" value={formatDate(employee.confirmation_date)} />
-              <Detail label="Employment End Date" value={formatDate(employee.employment_end_date)} />
-              <Detail label="Employment Status" value={prettyLabel(employee.employment_status)} />
-              <Detail label="Record Status" value={employee.is_active ? "Active" : "Inactive"} />
+              <Detail
+                label="Joining Date"
+                value={formatDate(employee.joining_date)}
+              />
+              <Detail
+                label="Probation End Date"
+                value={formatDate(employee.probation_end_date)}
+              />
+              <Detail
+                label="Confirmation Date"
+                value={formatDate(employee.confirmation_date)}
+              />
+              <Detail
+                label="Employment End Date"
+                value={formatDate(employee.employment_end_date)}
+              />
+              <Detail
+                label="Employment Status"
+                value={prettyLabel(employee.employment_status)}
+              />
+              <Detail
+                label="Record Status"
+                value={employee.is_active ? "Active" : "Inactive"}
+              />
             </div>
           </div>
         )}
@@ -363,7 +384,10 @@ export default function EmployeeProfile({
               <Detail label="Team ID" value={employee.team_id} />
               <Detail label="Branch ID" value={employee.branch_id} />
               <Detail label="Site ID" value={employee.site_id} />
-              <Detail label="Employment Type ID" value={employee.employment_type_id} />
+              <Detail
+                label="Employment Type ID"
+                value={employee.employment_type_id}
+              />
               <Detail label="Manager Employee ID" value={employee.manager_id} />
               <Detail label="Linked Login User ID" value={employee.user_id} />
             </div>
@@ -392,9 +416,7 @@ export default function EmployeeProfile({
 
         {employee.notes && activeSection === "overview" && (
           <div className="mt-8 border-t border-slate-100 pt-6">
-            <h3 className="text-sm font-semibold text-slate-800">
-              Notes
-            </h3>
+            <h3 className="text-sm font-semibold text-slate-800">Notes</h3>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
               {employee.notes}
             </p>

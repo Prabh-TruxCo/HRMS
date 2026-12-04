@@ -37,6 +37,12 @@ from app.models.employee import (
     EmployeeIdSequence,
     EmployeeFieldDefinition,
     EmployeeFieldValue,
+    EmployeeAddress,
+    EmployeeEmergencyContact,
+    EmployeeQualification,
+    EmployeeExperience,
+    EmployeeCertification,
+    EmployeeDocument,
 )
 from app.models.employee_shift_roster import EmployeeShiftRoster
 from app.models.employee_shift_roster_day import EmployeeShiftRosterDay

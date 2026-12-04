@@ -14,6 +14,12 @@ from app.models.employee import (
     EmployeeFieldDefinition,
     EmployeeFieldValue,
     EmployeeIdSequence,
+    EmployeeAddress,
+    EmployeeEmergencyContact,
+    EmployeeQualification,
+    EmployeeExperience,
+    EmployeeCertification,
+    EmployeeDocument,
 )
 from app.services.audit_log_service import AuditLogService
 
@@ -21,6 +27,90 @@ from app.services.audit_log_service import AuditLogService
 class EmployeeService:
     MODULE = "EMPLOYEES"
     ENTITY = "EMPLOYEE"
+    CHILD_COLLECTIONS = {
+        "addresses": (
+            EmployeeAddress,
+            {
+                "address_type",
+                "address_line_1",
+                "address_line_2",
+                "city",
+                "state",
+                "country",
+                "postal_code",
+                "is_primary",
+                "effective_from",
+                "effective_to",
+                "is_active",
+            },
+        ),
+        "emergency_contacts": (
+            EmployeeEmergencyContact,
+            {
+                "name",
+                "relationship",
+                "phone",
+                "alternate_phone",
+                "email",
+                "priority",
+                "is_primary",
+                "effective_from",
+                "effective_to",
+                "is_active",
+            },
+        ),
+        "qualifications": (
+            EmployeeQualification,
+            {
+                "qualification",
+                "specialization",
+                "institution",
+                "university",
+                "start_date",
+                "completion_date",
+                "grade",
+                "percentage",
+                "description",
+            },
+        ),
+        "experiences": (
+            EmployeeExperience,
+            {
+                "company_name",
+                "job_title",
+                "employment_type",
+                "location",
+                "start_date",
+                "end_date",
+                "is_current",
+                "description",
+            },
+        ),
+        "certifications": (
+            EmployeeCertification,
+            {
+                "certification_name",
+                "issuing_organization",
+                "credential_id",
+                "credential_url",
+                "issue_date",
+                "expiry_date",
+                "does_not_expire",
+                "description",
+            },
+        ),
+        "documents": (
+            EmployeeDocument,
+            {
+                "document_name",
+                "document_type",
+                "document_number",
+                "issue_date",
+                "expiry_date",
+                "description",
+            },
+        ),
+    }
 
     LINKED_MODELS = {
         "department_id": "department",
@@ -31,6 +121,95 @@ class EmployeeService:
         "site_id": "site",
         "employment_type_id": "employment_type",
     }
+
+    @staticmethod
+    def _sync_child_collections(
+        db: Session,
+        company_id: int,
+        employee: Employee,
+        collections: dict[str, Any],
+    ) -> None:
+        for collection_name, items in collections.items():
+
+            # None means the frontend did not provide collection data.
+            # An empty list explicitly means delete all existing records.
+            if items is None:
+                continue
+
+            if collection_name not in EmployeeService.CHILD_COLLECTIONS:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Unsupported employee collection: {collection_name}",
+                )
+
+            model, allowed_fields = EmployeeService.CHILD_COLLECTIONS[collection_name]
+
+            existing_records = db.scalars(
+                select(model).where(
+                    model.company_id == company_id,
+                    model.employee_id == employee.id,
+                )
+            ).all()
+
+            existing_by_id = {record.id: record for record in existing_records}
+
+            submitted_ids = set()
+
+            for item in items:
+                item_data = dict(item)
+
+                record_id = item_data.pop("id", None)
+
+                # Never accept ownership fields from the frontend.
+                item_data.pop("company_id", None)
+                item_data.pop("employee_id", None)
+
+                unknown_fields = set(item_data) - allowed_fields
+
+                if unknown_fields:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            f"Invalid fields in {collection_name}: "
+                            + ", ".join(sorted(unknown_fields))
+                        ),
+                    )
+
+                if record_id is not None:
+                    if record_id not in existing_by_id:
+                        raise HTTPException(
+                            status_code=422,
+                            detail=(
+                                f"Invalid record ID in {collection_name}. "
+                                "The record does not belong to this employee."
+                            ),
+                        )
+
+                    if record_id in submitted_ids:
+                        raise HTTPException(
+                            status_code=422,
+                            detail=(f"Duplicate record ID in {collection_name}."),
+                        )
+
+                    submitted_ids.add(record_id)
+                    record = existing_by_id[record_id]
+
+                    for field, value in item_data.items():
+                        setattr(record, field, value)
+
+                else:
+                    record = model(
+                        company_id=company_id,
+                        employee_id=employee.id,
+                        **item_data,
+                    )
+                    db.add(record)
+
+            # Remove records omitted from the submitted collection.
+            # This happens only when the collection itself was provided.
+            for record_id, record in existing_by_id.items():
+                if record_id not in submitted_ids:
+                    db.delete(record)
 
     @staticmethod
     def _not_found() -> HTTPException:
@@ -624,13 +803,57 @@ class EmployeeService:
         }
 
     @staticmethod
+    def _employee_response(
+        db: Session,
+        employee: Employee,
+    ) -> dict[str, Any]:
+
+        response = {
+            column.name: getattr(employee, column.name)
+            for column in Employee.__table__.columns
+        }
+
+        response["custom_fields"] = EmployeeService._custom_fields_snapshot(
+            db,
+            employee,
+        )
+
+        for collection_name, (model, _) in EmployeeService.CHILD_COLLECTIONS.items():
+            records = db.scalars(
+                select(model)
+                .where(
+                    model.company_id == employee.company_id,
+                    model.employee_id == employee.id,
+                )
+                .order_by(model.id.asc())
+            ).all()
+
+            response[collection_name] = [
+                {
+                    column.name: getattr(record, column.name)
+                    for column in model.__table__.columns
+                    if column.name not in {"company_id", "employee_id"}
+                }
+                for record in records
+            ]
+
+        return response
+
+    @staticmethod
     def get_employee(
         db: Session,
         company_id: int,
         employee_id: int,
-    ) -> Employee:
+    ) -> dict[str, Any]:
         EmployeeService._get_company(db, company_id)
-        return EmployeeService._get_employee(db, company_id, employee_id)
+
+        employee = EmployeeService._get_employee(
+            db,
+            company_id,
+            employee_id,
+        )
+
+        return EmployeeService._employee_response(db, employee)
 
     @staticmethod
     def create_employee(
@@ -643,7 +866,17 @@ class EmployeeService:
             company = EmployeeService._get_company(db, company_id)
 
             payload = dict(data)
+
             custom_fields = payload.pop("custom_fields", {}) or {}
+
+            child_collections = {}
+
+            for collection_name in EmployeeService.CHILD_COLLECTIONS:
+                child_collections[collection_name] = payload.pop(
+                    collection_name,
+                    [],
+                )
+
             supplied_code = payload.get("employee_code")
 
             if supplied_code is not None and supplied_code.strip():
@@ -727,10 +960,23 @@ class EmployeeService:
                 company_id=company_id,
                 **payload,
             )
+
             db.add(employee)
             db.flush()
 
-            EmployeeService._save_custom_fields(db, company_id, employee, custom_fields)
+            EmployeeService._sync_child_collections(
+                db=db,
+                company_id=company_id,
+                employee=employee,
+                collections=child_collections,
+            )
+
+            EmployeeService._save_custom_fields(
+                db,
+                company_id,
+                employee,
+                custom_fields,
+            )
             custom_field_values = EmployeeService._custom_fields_snapshot(db, employee)
 
             EmployeeService._log(
@@ -749,7 +995,8 @@ class EmployeeService:
 
             db.commit()
             db.refresh(employee)
-            return employee
+
+            return EmployeeService._employee_response(db, employee)
 
         except HTTPException:
             db.rollback()
@@ -780,7 +1027,14 @@ class EmployeeService:
             old_custom_fields = EmployeeService._custom_fields_snapshot(db, employee)
 
             payload = dict(data)
+
             custom_fields = payload.pop("custom_fields", {}) or {}
+
+            child_collections = {}
+
+            for collection_name in EmployeeService.CHILD_COLLECTIONS:
+                if collection_name in payload:
+                    child_collections[collection_name] = payload.pop(collection_name)
 
             # Do not update employee_code through this operation.
             payload.pop("employee_code", None)
@@ -831,6 +1085,13 @@ class EmployeeService:
             for field, value in payload.items():
                 if hasattr(employee, field):
                     setattr(employee, field, value)
+                    
+            EmployeeService._sync_child_collections(
+                db=db,
+                company_id=company_id,
+                employee=employee,
+                collections=child_collections,
+            )
 
             EmployeeService._save_custom_fields(
                 db,
@@ -862,7 +1123,8 @@ class EmployeeService:
 
             db.commit()
             db.refresh(employee)
-            return employee
+
+            return EmployeeService._employee_response(db, employee)
 
         except HTTPException:
             db.rollback()

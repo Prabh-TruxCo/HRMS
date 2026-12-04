@@ -343,7 +343,6 @@ export async function getEmployeeFieldDefinitions(
   return (data as EmployeeFieldDefinitionList).fields ?? [];
 }
 
-
 /**
  * Create a custom employee field for the selected company.
  */
@@ -365,4 +364,56 @@ export async function createEmployeeFieldDefinition(
   );
 
   return handleResponse<EmployeeFieldDefinition>(response);
+}
+
+
+export async function uploadEmployeeProfilePhoto(
+  companyId: number,
+  employeeId: number,
+  file: File
+) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(
+    `${API_URL}/companies/${companyId}/employees/${employeeId}/profile-photo`,
+    {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  return response.json();
+}
+
+
+export async function uploadEmployeeAttachment(
+  companyId: number,
+  employeeId: number,
+  attachmentType: "qualification" | "certification" | "document",
+  recordId: number,
+  file: File
+) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(
+    `${API_URL}/companies/${companyId}/employees/${employeeId}/files/${attachmentType}/${recordId}`,
+    {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  return response.json();
 }

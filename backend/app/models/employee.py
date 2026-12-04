@@ -12,6 +12,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    func,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -79,7 +80,7 @@ class Employee(Base):
         ForeignKey("branches.id", ondelete="SET NULL"),
         index=True,
     )
-    
+
     office_location_id: Mapped[int | None] = mapped_column(
         ForeignKey("office_locations.id", ondelete="SET NULL"),
         nullable=True,
@@ -144,6 +145,54 @@ class Employee(Base):
         back_populates="employee",
         cascade="all, delete-orphan",
     )
+
+    # Personal details
+
+
+preferred_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+marital_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
+nationality: Mapped[str | None] = mapped_column(String(100), nullable=True)
+blood_group: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
+# Sensitive identity information
+# These columns will store encrypted values, not plaintext.
+pan_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+aadhaar_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+passport_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+passport_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
+driving_license_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+driving_license_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
+work_permit_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+work_permit_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
+national_id: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+
+# Work schedule
+scheduling_type: Mapped[str] = mapped_column(
+    String(30),
+    nullable=False,
+    default="ROSTER_BASED",
+)
+
+default_shift_id: Mapped[int | None] = mapped_column(
+    ForeignKey("shifts.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+)
+
+weekly_schedule_pattern: Mapped[dict | None] = mapped_column(
+    JSON,
+    nullable=True,
+)
+
+# Profile photo - private storage path, not a public URL
+profile_photo_path: Mapped[str | None] = mapped_column(
+    String(500),
+    nullable=True,
+)
+profile_photo_name: Mapped[str | None] = mapped_column(
+    String(255),
+    nullable=True,
+)
 
 
 class EmployeeIdSequence(Base):
@@ -267,4 +316,237 @@ class EmployeeFieldValue(Base):
     )
     field_definition: Mapped["EmployeeFieldDefinition"] = relationship(
         "EmployeeFieldDefinition", back_populates="field_values"
+    )
+
+
+class EmployeeAddress(Base):
+    __tablename__ = "employee_addresses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    address_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    address_line_1: Mapped[str] = mapped_column(String(255), nullable=False)
+    address_line_2: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class EmployeeEmergencyContact(Base):
+    __tablename__ = "employee_emergency_contacts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    relationship: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    phone: Mapped[str] = mapped_column(String(30), nullable=False)
+    alternate_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    priority: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class EmployeeQualification(Base):
+    __tablename__ = "employee_qualifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    qualification: Mapped[str] = mapped_column(String(200), nullable=False)
+    specialization: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    institution: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    university: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    completion_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    grade: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    percentage: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    file_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    file_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    file_mime_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    file_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class EmployeeExperience(Base):
+    __tablename__ = "employee_experiences"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    company_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    job_title: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    employment_type: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class EmployeeCertification(Base):
+    __tablename__ = "employee_certifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    certification_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    issuing_organization: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    credential_id: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    credential_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    issue_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    does_not_expire: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    file_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    file_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    file_mime_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    file_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class EmployeeDocument(Base):
+    __tablename__ = "employee_documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    document_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    document_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    document_number: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    issue_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    file_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    file_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    file_mime_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    file_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
     )

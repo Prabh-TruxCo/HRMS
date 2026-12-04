@@ -22,6 +22,7 @@ import {
   type EmployeePayload,
   type EmployeeFieldDefinition,
   getEmployeeFieldDefinitions,
+  getEmployee,
 } from "@/features/company/services/employeeService";
 
 import {
@@ -839,21 +840,29 @@ export default function EmployeeManagement({ companyId }: Props) {
     return () => clearTimeout(timeoutId);
   }, [action, configurationReady, openCreateModal, router]);
 
-  function openEditModal(employee: Employee) {
-    if (!configurationReady) {
-      setError(
-        organizationConfigurationError ??
-          "Organization configuration is still loading. Please try again.",
-      );
-      return;
-    }
-
-    setEditingEmployee(employee);
-    setForm(toForm(employee));
-    setActiveFormStep(0);
-    setError(null);
-    setShowModal(true);
+  async function openEditModal(employee: Employee) {
+  if (!configurationReady) {
+    setError(
+      organizationConfigurationError ??
+        "Organization configuration is still loading. Please try again.",
+    );
+    return;
   }
+
+  try {
+    setError(null);
+
+    const fullEmployee = await getEmployee(companyId, employee.id);
+
+    setEditingEmployee(fullEmployee);
+    setForm(toForm(fullEmployee));
+    setActiveFormStep(0);
+    setShowModal(true);
+  } catch (error) {
+    console.error("Failed to load employee details:", error);
+    setError("Unable to load employee details. Please try again.");
+  }
+}
 
   function closeModal() {
     if (saving) return;
