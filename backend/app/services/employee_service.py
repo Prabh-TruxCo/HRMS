@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
+from app.core.encryption import encrypt_sensitive_value
 from app.models.company import Company
 from app.models.employee import (
     Employee,
@@ -122,17 +122,43 @@ class EmployeeService:
         "employment_type_id": "employment_type",
     }
 
+    SENSITIVE_FIELDS = {
+        "pan_number",
+        "aadhaar_number",
+        "passport_number",
+        "driving_license_number",
+        "work_permit_number",
+        "national_id",
+    }
+
+    @staticmethod
+    def _encrypt_sensitive_fields(payload: dict[str, Any]) -> None:
+        """
+        Encrypt sensitive identity fields before database persistence.
+
+        Only fields present in the payload are processed.
+        Empty values clear the corresponding database field.
+        """
+        for field in EmployeeService.SENSITIVE_FIELDS:
+            if field in payload:
+                payload[field] = encrypt_sensitive_value(payload[field])
+
     @staticmethod
     def _sync_child_collections(
         db: Session,
         company_id: int,
         employee: Employee,
         collections: dict[str, Any],
-    ) -> None:
+    ) -> dict[str, list[dict[str, Any]]]:
+
+        upload_targets: dict[str, list[dict[str, Any]]] = {
+            "qualifications": [],
+            "certifications": [],
+            "documents": [],
+        }
+
         for collection_name, items in collections.items():
 
-            # None means the frontend did not provide collection data.
-            # An empty list explicitly means delete all existing records.
             if items is None:
                 continue
 
@@ -152,13 +178,13 @@ class EmployeeService:
             ).all()
 
             existing_by_id = {record.id: record for record in existing_records}
-
             submitted_ids = set()
 
             for item in items:
                 item_data = dict(item)
 
                 record_id = item_data.pop("id", None)
+                client_ref = item_data.pop("client_ref", None)
 
                 # Never accept ownership fields from the frontend.
                 item_data.pop("company_id", None)
@@ -188,7 +214,7 @@ class EmployeeService:
                     if record_id in submitted_ids:
                         raise HTTPException(
                             status_code=422,
-                            detail=(f"Duplicate record ID in {collection_name}."),
+                            detail=f"Duplicate record ID in {collection_name}.",
                         )
 
                     submitted_ids.add(record_id)
@@ -205,11 +231,23 @@ class EmployeeService:
                     )
                     db.add(record)
 
-            # Remove records omitted from the submitted collection.
-            # This happens only when the collection itself was provided.
+                # Flush so newly created records receive database IDs.
+                db.flush()
+
+                if collection_name in upload_targets:
+                    upload_targets[collection_name].append(
+                        {
+                            "client_ref": client_ref,
+                            "id": record.id,
+                        }
+                    )
+
+            # Delete existing records omitted from the submitted collection.
             for record_id, record in existing_by_id.items():
                 if record_id not in submitted_ids:
                     db.delete(record)
+
+        return upload_targets
 
     @staticmethod
     def _not_found() -> HTTPException:
@@ -808,9 +846,20 @@ class EmployeeService:
         employee: Employee,
     ) -> dict[str, Any]:
 
+        sensitive_fields = {
+            "pan_number",
+            "aadhaar_number",
+            "passport_number",
+            "driving_license_number",
+            "work_permit_number",
+            "national_id",
+            "profile_photo_path",
+        }
+
         response = {
             column.name: getattr(employee, column.name)
             for column in Employee.__table__.columns
+            if column.name not in sensitive_fields
         }
 
         response["custom_fields"] = EmployeeService._custom_fields_snapshot(
@@ -828,14 +877,36 @@ class EmployeeService:
                 .order_by(model.id.asc())
             ).all()
 
-            response[collection_name] = [
-                {
+            response[collection_name] = []
+
+            for record in records:
+                item = {
                     column.name: getattr(record, column.name)
                     for column in model.__table__.columns
-                    if column.name not in {"company_id", "employee_id"}
+                    if column.name
+                    not in {
+                        "company_id",
+                        "employee_id",
+                        "file_path",
+                        "file_mime_type",
+                    }
                 }
-                for record in records
-            ]
+
+                if hasattr(record, "file_name"):
+                    item["file_name"] = record.file_name
+
+                if hasattr(record, "file_size"):
+                    item["file_size"] = record.file_size
+
+                item["file_url"] = (
+                    f"/companies/{employee.company_id}/employees/"
+                    f"{employee.id}/files/"
+                    f"{collection_name.rstrip('s')}/{record.id}"
+                    if getattr(record, "file_path", None)
+                    else None
+                )
+
+                response[collection_name].append(item)
 
         return response
 
@@ -956,6 +1027,8 @@ class EmployeeService:
                     detail="Employee code already exists in this company.",
                 )
 
+            EmployeeService._encrypt_sensitive_fields(payload)
+
             employee = Employee(
                 company_id=company_id,
                 **payload,
@@ -964,7 +1037,7 @@ class EmployeeService:
             db.add(employee)
             db.flush()
 
-            EmployeeService._sync_child_collections(
+            upload_targets = EmployeeService._sync_child_collections(
                 db=db,
                 company_id=company_id,
                 employee=employee,
@@ -996,7 +1069,10 @@ class EmployeeService:
             db.commit()
             db.refresh(employee)
 
-            return EmployeeService._employee_response(db, employee)
+            response = EmployeeService._employee_response(db, employee)
+            response["upload_targets"] = upload_targets
+
+            return response
 
         except HTTPException:
             db.rollback()
@@ -1082,11 +1158,13 @@ class EmployeeService:
                         detail="Linked login user does not exist or is inactive.",
                     )
 
+            EmployeeService._encrypt_sensitive_fields(payload)
+
             for field, value in payload.items():
                 if hasattr(employee, field):
                     setattr(employee, field, value)
-                    
-            EmployeeService._sync_child_collections(
+
+            upload_targets = EmployeeService._sync_child_collections(
                 db=db,
                 company_id=company_id,
                 employee=employee,
@@ -1124,7 +1202,10 @@ class EmployeeService:
             db.commit()
             db.refresh(employee)
 
-            return EmployeeService._employee_response(db, employee)
+            response = EmployeeService._employee_response(db, employee)
+            response["upload_targets"] = upload_targets
+
+            return response
 
         except HTTPException:
             db.rollback()

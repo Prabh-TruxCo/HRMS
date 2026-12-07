@@ -68,6 +68,7 @@ export type Employee = {
   certifications?: EmployeeCertification[];
   documents?: EmployeeDocument[];
   custom_fields?: Record<string, unknown> | null;
+  upload_targets?: EmployeeUploadTargets;
 };
 
 export type EmployeePayload = {
@@ -121,10 +122,18 @@ export type EmployeePayload = {
   weekly_schedule_pattern?: Record<string, "WORKING" | "OFF"> | null;
   addresses?: EmployeeAddress[];
   emergency_contacts?: EmployeeEmergencyContact[];
-  qualifications?: EmployeeQualification[];
+  qualifications?: (Omit<EmployeeQualification, "file"> & {
+    client_ref: string;
+  })[];
+
+  certifications?: (Omit<EmployeeCertification, "file"> & {
+    client_ref: string;
+  })[];
+
+  documents?: (Omit<EmployeeDocument, "file"> & {
+    client_ref: string;
+  })[];
   experiences?: EmployeeExperience[];
-  certifications?: EmployeeCertification[];
-  documents?: EmployeeDocument[];
 };
 
 export type EmployeeQueryParams = {
@@ -144,6 +153,17 @@ export type PaginatedEmployeesResponse = {
   page: number;
   page_size: number;
   total_pages: number;
+};
+
+export type EmployeeUploadTarget = {
+  client_ref: string | null;
+  id: number;
+};
+
+export type EmployeeUploadTargets = {
+  qualifications?: EmployeeUploadTarget[];
+  certifications?: EmployeeUploadTarget[];
+  documents?: EmployeeUploadTarget[];
 };
 
 async function handleResponse<T>(response: Response): Promise<T> {
@@ -366,11 +386,10 @@ export async function createEmployeeFieldDefinition(
   return handleResponse<EmployeeFieldDefinition>(response);
 }
 
-
 export async function uploadEmployeeProfilePhoto(
   companyId: number,
   employeeId: number,
-  file: File
+  file: File,
 ) {
   const formData = new FormData();
   formData.append("file", file);
@@ -381,7 +400,7 @@ export async function uploadEmployeeProfilePhoto(
       method: "POST",
       credentials: "include",
       body: formData,
-    }
+    },
   );
 
   if (!response.ok) {
@@ -391,13 +410,12 @@ export async function uploadEmployeeProfilePhoto(
   return response.json();
 }
 
-
 export async function uploadEmployeeAttachment(
   companyId: number,
   employeeId: number,
   attachmentType: "qualification" | "certification" | "document",
   recordId: number,
-  file: File
+  file: File,
 ) {
   const formData = new FormData();
   formData.append("file", file);
@@ -408,7 +426,7 @@ export async function uploadEmployeeAttachment(
       method: "POST",
       credentials: "include",
       body: formData,
-    }
+    },
   );
 
   if (!response.ok) {

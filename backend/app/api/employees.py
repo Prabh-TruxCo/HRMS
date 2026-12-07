@@ -1,7 +1,8 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.api.organization_access import validate_organization_module_access
 from app.api.dependencies import get_current_user

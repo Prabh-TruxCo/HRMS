@@ -1,7 +1,13 @@
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+def empty_date_to_none(value):
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
 
 
 class EmployeeAddressRequest(BaseModel):
@@ -18,6 +24,11 @@ class EmployeeAddressRequest(BaseModel):
     effective_to: date | None = None
     is_active: bool = True
 
+    @field_validator("effective_from", "effective_to", mode="before")
+    @classmethod
+    def normalize_dates(cls, value):
+        return empty_date_to_none(value)
+
 
 class EmployeeEmergencyContactRequest(BaseModel):
     id: int | None = None
@@ -32,9 +43,15 @@ class EmployeeEmergencyContactRequest(BaseModel):
     effective_to: date | None = None
     is_active: bool = True
 
+    @field_validator("effective_from", "effective_to", mode="before")
+    @classmethod
+    def normalize_dates(cls, value):
+        return empty_date_to_none(value)
+
 
 class EmployeeQualificationRequest(BaseModel):
     id: int | None = None
+    client_ref: str | None = None
     qualification: str
     specialization: str | None = None
     institution: str | None = None
@@ -44,6 +61,11 @@ class EmployeeQualificationRequest(BaseModel):
     grade: str | None = None
     percentage: str | None = None
     description: str | None = None
+
+    @field_validator("start_date", "completion_date", mode="before")
+    @classmethod
+    def normalize_dates(cls, value):
+        return empty_date_to_none(value)
 
 
 class EmployeeExperienceRequest(BaseModel):
@@ -57,9 +79,15 @@ class EmployeeExperienceRequest(BaseModel):
     is_current: bool = False
     description: str | None = None
 
+    @field_validator("start_date", "end_date", mode="before")
+    @classmethod
+    def normalize_dates(cls, value):
+        return empty_date_to_none(value)
+
 
 class EmployeeCertificationRequest(BaseModel):
     id: int | None = None
+    client_ref: str | None = None
     certification_name: str
     issuing_organization: str | None = None
     credential_id: str | None = None
@@ -69,15 +97,26 @@ class EmployeeCertificationRequest(BaseModel):
     does_not_expire: bool = False
     description: str | None = None
 
+    @field_validator("issue_date", "expiry_date", mode="before")
+    @classmethod
+    def normalize_dates(cls, value):
+        return empty_date_to_none(value)
+
 
 class EmployeeDocumentRequest(BaseModel):
     id: int | None = None
+    client_ref: str | None = None
     document_name: str
     document_type: str | None = None
     document_number: str | None = None
     issue_date: date | None = None
     expiry_date: date | None = None
     description: str | None = None
+
+    @field_validator("issue_date", "expiry_date", mode="before")
+    @classmethod
+    def normalize_dates(cls, value):
+        return empty_date_to_none(value)
 
 
 class EmployeeAddressResponse(EmployeeAddressRequest):
@@ -329,6 +368,7 @@ class EmployeeResponse(BaseModel):
     experiences: list[EmployeeExperienceResponse] = Field(default_factory=list)
     certifications: list[EmployeeCertificationResponse] = Field(default_factory=list)
     documents: list[EmployeeDocumentResponse] = Field(default_factory=list)
+    upload_targets: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
 
 
 class EmployeeListResponse(BaseModel):

@@ -23,6 +23,9 @@ import {
   type EmployeeFieldDefinition,
   getEmployeeFieldDefinitions,
   getEmployee,
+  uploadEmployeeProfilePhoto,
+  EmployeeUploadTarget,
+  uploadEmployeeAttachment,
 } from "@/features/company/services/employeeService";
 
 import {
@@ -344,14 +347,31 @@ function toForm(employee: Employee): EmployeeForm {
   };
 }
 
+function removeFileFromItem<T extends { file: File | null }>(
+  item: T,
+): Omit<T, "file"> {
+  const { file, ...data } = item;
+  return data;
+}
+
 function toPayload(form: EmployeeForm): EmployeePayload {
   let weeklySchedulePattern: Record<string, "WORKING" | "OFF"> | null = null;
 
   if (form.scheduling_type === "FIXED") {
     try {
-      weeklySchedulePattern = JSON.parse(form.weekly_schedule_pattern);
+      const parsed = JSON.parse(form.weekly_schedule_pattern);
+
+      if (
+        parsed === null ||
+        typeof parsed !== "object" ||
+        Array.isArray(parsed)
+      ) {
+        throw new Error("Invalid weekly schedule format.");
+      }
+
+      weeklySchedulePattern = parsed;
     } catch {
-      weeklySchedulePattern = null;
+      throw new Error("Please enter a valid weekly schedule pattern.");
     }
   }
 
@@ -430,6 +450,25 @@ function toPayload(form: EmployeeForm): EmployeePayload {
     office_location_id: form.office_location_id
       ? Number(form.office_location_id)
       : null,
+
+    addresses: form.addresses,
+    emergency_contacts: form.emergency_contacts,
+
+    qualifications: form.qualifications.map((item) => ({
+      ...removeFileFromItem(item),
+      client_ref: crypto.randomUUID(),
+    })),
+
+    certifications: form.certifications.map((item) => ({
+      ...removeFileFromItem(item),
+      client_ref: crypto.randomUUID(),
+    })),
+
+    documents: form.documents.map((item) => ({
+      ...removeFileFromItem(item),
+      client_ref: crypto.randomUUID(),
+    })),
+    experiences: form.experiences,
   };
 }
 
@@ -841,28 +880,28 @@ export default function EmployeeManagement({ companyId }: Props) {
   }, [action, configurationReady, openCreateModal, router]);
 
   async function openEditModal(employee: Employee) {
-  if (!configurationReady) {
-    setError(
-      organizationConfigurationError ??
-        "Organization configuration is still loading. Please try again.",
-    );
-    return;
+    if (!configurationReady) {
+      setError(
+        organizationConfigurationError ??
+          "Organization configuration is still loading. Please try again.",
+      );
+      return;
+    }
+
+    try {
+      setError(null);
+
+      const fullEmployee = await getEmployee(companyId, employee.id);
+
+      setEditingEmployee(fullEmployee);
+      setForm(toForm(fullEmployee));
+      setActiveFormStep(0);
+      setShowModal(true);
+    } catch (error) {
+      console.error("Failed to load employee details:", error);
+      setError("Unable to load employee details. Please try again.");
+    }
   }
-
-  try {
-    setError(null);
-
-    const fullEmployee = await getEmployee(companyId, employee.id);
-
-    setEditingEmployee(fullEmployee);
-    setForm(toForm(fullEmployee));
-    setActiveFormStep(0);
-    setShowModal(true);
-  } catch (error) {
-    console.error("Failed to load employee details:", error);
-    setError("Unable to load employee details. Please try again.");
-  }
-}
 
   function closeModal() {
     if (saving) return;
@@ -876,9 +915,8 @@ export default function EmployeeManagement({ companyId }: Props) {
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // Prevent saving until the final step.
     if (activeFormStep !== EMPLOYEE_FORM_STEPS.length - 1) {
-      console.warn("Blocked employee submission before final step.");
+      console.warn("Blocked employee submission before the final step.");
       return;
     }
 
@@ -894,7 +932,6 @@ export default function EmployeeManagement({ companyId }: Props) {
 
     if (!form.first_name.trim()) {
       setError("First name is required.");
-
       return;
     }
 
@@ -904,35 +941,132 @@ export default function EmployeeManagement({ companyId }: Props) {
 
       const payload = toPayload(form);
 
-      // Never submit assignments for organization features that are disabled.
+      // Never submit assignments for disabled organization features.
       if (!organizationConfiguration.departments_enabled) {
         payload.department_id = null;
       }
+
       if (!organizationConfiguration.designations_enabled) {
         payload.designation_id = null;
       }
+
       if (!organizationConfiguration.teams_enabled) {
         payload.team_id = null;
       }
+
       if (!organizationConfiguration.branches_enabled) {
         payload.branch_id = null;
       }
+
       if (!organizationConfiguration.sites_enabled) {
         payload.site_id = null;
       }
+
       if (!organizationConfiguration.posts_enabled) {
         payload.post_id = null;
       }
 
-      if (editingEmployee) {
-        await updateEmployee(
+      // 1. Save employee and child records first.
+      const savedEmployee = editingEmployee
+        ? await updateEmployee(
+            companyId,
+            editingEmployee.id,
+            toUpdatePayload(payload),
+          )
+        : await createEmployee(companyId, payload);
+
+      // 2. Upload the profile photo if a new one was selected.
+      if (form.profile_photo) {
+        await uploadEmployeeProfilePhoto(
           companyId,
-          editingEmployee.id,
-          toUpdatePayload(payload),
+          savedEmployee.id,
+          form.profile_photo,
         );
+      }
+
+      // 3. Upload files using the returned child-record IDs.
+      const uploadFiles = async (
+        attachmentType: "qualification" | "certification" | "document",
+        files: Array<{
+          client_ref?: string;
+          file: File | null;
+        }>,
+        targets: EmployeeUploadTarget[] | undefined,
+      ) => {
+        if (!files.some((item) => item.file)) return;
+
+        const targetByRef = new Map(
+          (targets ?? [])
+            .filter(
+              (
+                target,
+              ): target is EmployeeUploadTarget & {
+                client_ref: string;
+              } => Boolean(target.client_ref),
+            )
+            .map((target) => [target.client_ref, target.id]),
+        );
+
+        for (const item of files) {
+          if (!item.file) continue;
+
+          const recordId = item.client_ref
+            ? targetByRef.get(item.client_ref)
+            : undefined;
+
+          if (!recordId) {
+            throw new Error(
+              `Could not identify the saved ${attachmentType} record for its attachment.`,
+            );
+          }
+
+          try {
+            await uploadEmployeeAttachment(
+              companyId,
+              savedEmployee.id,
+              attachmentType,
+              recordId,
+              item.file,
+            );
+          } catch {
+            throw new Error(
+              `Employee was saved, but uploading a ${attachmentType} attachment failed. Please reopen the employee and retry the attachment.`,
+            );
+          }
+        }
+      };
+
+      await uploadFiles(
+        "qualification",
+        form.qualifications.map((item, index) => ({
+          client_ref: payload.qualifications?.[index]?.client_ref,
+          file: item.file,
+        })),
+        savedEmployee.upload_targets?.qualifications,
+      );
+
+      await uploadFiles(
+        "certification",
+        form.certifications.map((item, index) => ({
+          client_ref: payload.certifications?.[index]?.client_ref,
+          file: item.file,
+        })),
+        savedEmployee.upload_targets?.certifications,
+      );
+
+      await uploadFiles(
+        "document",
+        form.documents.map((item, index) => ({
+          client_ref: payload.documents?.[index]?.client_ref,
+          file: item.file,
+        })),
+        savedEmployee.upload_targets?.documents,
+      );
+
+      // 4. All uploads completed successfully.
+      if (editingEmployee) {
         showSuccess("Employee updated successfully.");
       } else {
-        await createEmployee(companyId, payload);
         setPage(1);
         showSuccess("Employee created successfully.");
       }
@@ -945,6 +1079,7 @@ export default function EmployeeManagement({ companyId }: Props) {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Unable to save employee.";
+
       setError(message);
       showError(message);
     } finally {

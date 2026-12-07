@@ -148,51 +148,52 @@ class Employee(Base):
 
     # Personal details
 
+    preferred_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    marital_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    nationality: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    blood_group: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
-preferred_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
-marital_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
-nationality: Mapped[str | None] = mapped_column(String(100), nullable=True)
-blood_group: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # Sensitive identity information
+    # These columns will store encrypted values, not plaintext.
+    pan_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    aadhaar_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    passport_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    passport_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
+    driving_license_number: Mapped[str | None] = mapped_column(
+        String(1000), nullable=True
+    )
+    driving_license_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
+    work_permit_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    work_permit_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
+    national_id: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
-# Sensitive identity information
-# These columns will store encrypted values, not plaintext.
-pan_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-aadhaar_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-passport_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-passport_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
-driving_license_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-driving_license_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
-work_permit_number: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-work_permit_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
-national_id: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # Work schedule
+    scheduling_type: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="ROSTER_BASED",
+    )
 
-# Work schedule
-scheduling_type: Mapped[str] = mapped_column(
-    String(30),
-    nullable=False,
-    default="ROSTER_BASED",
-)
+    default_shift_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shifts.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
-default_shift_id: Mapped[int | None] = mapped_column(
-    ForeignKey("shifts.id", ondelete="SET NULL"),
-    nullable=True,
-    index=True,
-)
+    weekly_schedule_pattern: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
 
-weekly_schedule_pattern: Mapped[dict | None] = mapped_column(
-    JSON,
-    nullable=True,
-)
-
-# Profile photo - private storage path, not a public URL
-profile_photo_path: Mapped[str | None] = mapped_column(
-    String(500),
-    nullable=True,
-)
-profile_photo_name: Mapped[str | None] = mapped_column(
-    String(255),
-    nullable=True,
-)
+    # Profile photo - private storage path, not a public URL
+    profile_photo_path: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+    profile_photo_name: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
 
 
 class EmployeeIdSequence(Base):
