@@ -341,17 +341,19 @@ class EmployeeResponse(BaseModel):
     marital_status: str | None = None
     nationality: str | None = None
     blood_group: str | None = None
+    
+    # Masked identity numbers (never return original values)
+    pan_number_masked: str | None = None
+    aadhaar_number_masked: str | None = None
+    passport_number_masked: str | None = None
+    driving_license_number_masked: str | None = None
+    work_permit_number_masked: str | None = None
+    national_id_masked: str | None = None
 
-    # Do not expose raw identity numbers in general employee responses.
-    pan_number: str | None = None
-    aadhaar_number: str | None = None
-    passport_number: str | None = None
+    # Keep expiry dates available
     passport_expiry: date | None = None
-    driving_license_number: str | None = None
     driving_license_expiry: date | None = None
-    work_permit_number: str | None = None
     work_permit_expiry: date | None = None
-    national_id: str | None = None
 
     scheduling_type: str = "ROSTER_BASED"
     default_shift_id: int | None = None

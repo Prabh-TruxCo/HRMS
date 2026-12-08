@@ -1,3 +1,4 @@
+import mimetypes
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -338,7 +339,8 @@ def download_employee_profile_photo(
     file_path = EmployeeFileService.get_private_file(employee.profile_photo_path)
 
     return FileResponse(
-        path=file_path,
-        filename=employee.profile_photo_name or file_path.name,
-        headers={"X-Content-Type-Options": "nosniff"},
-    )
+    path=file_path,
+    media_type=mimetypes.guess_type(file_path.name)[0] or "application/octet-stream",
+    filename=employee.profile_photo_name or file_path.name,
+    headers={"X-Content-Type-Options": "nosniff"},
+)

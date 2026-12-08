@@ -69,6 +69,15 @@ export type Employee = {
   documents?: EmployeeDocument[];
   custom_fields?: Record<string, unknown> | null;
   upload_targets?: EmployeeUploadTargets;
+
+  pan_number_masked?: string | null;
+  aadhaar_number_masked?: string | null;
+  passport_number_masked?: string | null;
+  driving_license_number_masked?: string | null;
+  work_permit_number_masked?: string | null;
+  national_id_masked?: string | null;
+  profile_photo_url?: string | null;
+  profile_photo_name?: string | null;
 };
 
 export type EmployeePayload = {
@@ -384,6 +393,25 @@ export async function createEmployeeFieldDefinition(
   );
 
   return handleResponse<EmployeeFieldDefinition>(response);
+}
+
+export async function getEmployeeProfilePhoto(
+  companyId: number,
+  employeeId: number,
+): Promise<Blob> {
+  const response = await fetch(
+    `${API_URL}/companies/${companyId}/employees/${employeeId}/profile-photo`,
+    {
+      method: "GET",
+      credentials: "include",
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error("Unable to load employee profile photo.");
+  }
+
+  return response.blob();
 }
 
 export async function uploadEmployeeProfilePhoto(

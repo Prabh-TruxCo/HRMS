@@ -354,7 +354,10 @@ function removeFileFromItem<T extends { file: File | null }>(
   return data;
 }
 
-function toPayload(form: EmployeeForm): EmployeePayload {
+function toPayload(
+  form: EmployeeForm,
+  preserveExistingSensitiveValues = false,
+): EmployeePayload {
   let weeklySchedulePattern: Record<string, "WORKING" | "OFF"> | null = null;
 
   if (form.scheduling_type === "FIXED") {
@@ -375,7 +378,7 @@ function toPayload(form: EmployeeForm): EmployeePayload {
     }
   }
 
-  return {
+  const payload: EmployeePayload = {
     first_name: form.first_name.trim(),
     middle_name: form.middle_name.trim() || null,
     last_name: form.last_name.trim() || null,
@@ -470,6 +473,18 @@ function toPayload(form: EmployeeForm): EmployeePayload {
     })),
     experiences: form.experiences,
   };
+  // During editing, don't overwrite saved identity numbers
+  // when the user leaves their inputs empty.
+  if (preserveExistingSensitiveValues) {
+    if (!payload.pan_number) delete payload.pan_number;
+    if (!payload.aadhaar_number) delete payload.aadhaar_number;
+    if (!payload.passport_number) delete payload.passport_number;
+    if (!payload.driving_license_number) delete payload.driving_license_number;
+    if (!payload.work_permit_number) delete payload.work_permit_number;
+    if (!payload.national_id) delete payload.national_id;
+  }
+
+  return payload;
 }
 
 function toUpdatePayload(payload: EmployeePayload): EmployeePayload {
@@ -939,7 +954,7 @@ export default function EmployeeManagement({ companyId }: Props) {
       setSaving(true);
       setError(null);
 
-      const payload = toPayload(form);
+      const payload = toPayload(form, Boolean(editingEmployee));
 
       // Never submit assignments for disabled organization features.
       if (!organizationConfiguration.departments_enabled) {
@@ -1747,6 +1762,8 @@ export default function EmployeeManagement({ companyId }: Props) {
                         form={form}
                         updateField={updateField}
                         editingEmployee={Boolean(editingEmployee)}
+                        employee={editingEmployee}
+                        companyId={companyId}
                       />
 
                       <AddressSection form={form} updateField={updateField} />

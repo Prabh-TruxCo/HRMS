@@ -7,7 +7,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.core.encryption import encrypt_sensitive_value
+from app.core.encryption import (
+    encrypt_sensitive_value,
+    decrypt_sensitive_value,
+)
 from app.models.company import Company
 from app.models.employee import (
     Employee,
@@ -841,6 +844,21 @@ class EmployeeService:
         }
 
     @staticmethod
+    def _mask_sensitive_value(encrypted_value: str | None) -> str | None:
+        if not encrypted_value:
+            return None
+
+        value = decrypt_sensitive_value(encrypted_value)
+
+        if not value:
+            return None
+
+        if len(value) <= 4:
+            return "•" * len(value)
+
+        return "•" * (len(value) - 4) + value[-4:]
+
+    @staticmethod
     def _employee_response(
         db: Session,
         employee: Employee,
@@ -906,7 +924,35 @@ class EmployeeService:
                     else None
                 )
 
+                response["profile_photo_url"] = (
+                    f"/companies/{employee.company_id}/employees/"
+                    f"{employee.id}/profile-photo"
+                    if employee.profile_photo_path
+                    else None
+                )
+
                 response[collection_name].append(item)
+                # Return masked identity values only.
+                response["pan_number_masked"] = EmployeeService._mask_sensitive_value(
+                    employee.pan_number
+                )
+                response["aadhaar_number_masked"] = (
+                    EmployeeService._mask_sensitive_value(employee.aadhaar_number)
+                )
+                response["passport_number_masked"] = (
+                    EmployeeService._mask_sensitive_value(employee.passport_number)
+                )
+                response["driving_license_number_masked"] = (
+                    EmployeeService._mask_sensitive_value(
+                        employee.driving_license_number
+                    )
+                )
+                response["work_permit_number_masked"] = (
+                    EmployeeService._mask_sensitive_value(employee.work_permit_number)
+                )
+                response["national_id_masked"] = EmployeeService._mask_sensitive_value(
+                    employee.national_id
+                )
 
         return response
 

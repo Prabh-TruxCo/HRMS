@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { EmployeeFormField as Field, inputClass } from "./EmployeeFormField";
 import { EmployeeForm } from "./employeeForm.types";
+import { Employee, getEmployeeProfilePhoto } from "@/features/company/services/employeeService";
 
 type PersonalDetails = Pick<
   EmployeeForm,
@@ -43,10 +44,66 @@ type PersonalDetailsSectionProps = {
     value: PersonalDetails[keyof PersonalDetails],
   ) => void;
   editingEmployee: boolean;
+  employee?: Employee | null;
+  companyId: number;
 };
 
-function ProfilePhotoPreview({ previewUrl }: { previewUrl: string | null }) {
-  if (!previewUrl) {
+
+function ProfilePhotoPreview({
+  previewUrl,
+  companyId,
+  employeeId,
+  hasSavedPhoto,
+}: {
+  previewUrl: string | null;
+  companyId: number;
+  employeeId: number | null;
+  hasSavedPhoto: boolean;
+}) {
+  const [savedPhotoUrl, setSavedPhotoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+
+    async function loadPhoto() {
+      if (!employeeId || !hasSavedPhoto || previewUrl) {
+        setSavedPhotoUrl(null);
+        return;
+      }
+
+      try {
+        const blob = await getEmployeeProfilePhoto(
+          companyId,
+          employeeId,
+        );
+
+        if (!cancelled) {
+          objectUrl = URL.createObjectURL(blob);
+          setSavedPhotoUrl(objectUrl);
+        }
+      } catch (error) {
+        console.error("Failed to load employee profile photo:", error);
+        if (!cancelled) {
+          setSavedPhotoUrl(null);
+        }
+      }
+    }
+
+    loadPhoto();
+
+    return () => {
+      cancelled = true;
+
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [companyId, employeeId, hasSavedPhoto, previewUrl]);
+
+  const imageUrl = previewUrl || savedPhotoUrl;
+
+  if (!imageUrl) {
     return (
       <svg
         viewBox="0 0 24 24"
@@ -63,7 +120,7 @@ function ProfilePhotoPreview({ previewUrl }: { previewUrl: string | null }) {
 
   return (
     <Image
-      src={previewUrl}
+      src={imageUrl}
       alt="Employee profile preview"
       width={96}
       height={96}
@@ -73,10 +130,13 @@ function ProfilePhotoPreview({ previewUrl }: { previewUrl: string | null }) {
   );
 }
 
+
 export default function PersonalDetailsSection({
   form,
   updateField,
   editingEmployee,
+  employee,
+  companyId,
 }: PersonalDetailsSectionProps) {
   const today = new Date().toISOString().split("T")[0];
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -134,7 +194,12 @@ export default function PersonalDetailsSection({
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100">
-            <ProfilePhotoPreview previewUrl={previewUrl} />
+            <ProfilePhotoPreview
+  previewUrl={previewUrl}
+  companyId={companyId}
+  employeeId={employee?.id ?? null}
+  hasSavedPhoto={Boolean(employee?.profile_photo_url)}
+/>
           </div>
 
           <div className="flex-1 space-y-2">
@@ -414,6 +479,7 @@ export default function PersonalDetailsSection({
         </div>
       </div>
       {/* Identity & Documents */}
+
       <div>
         <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
           Identity & Documents
@@ -428,7 +494,11 @@ export default function PersonalDetailsSection({
                 updateField("pan_number", e.target.value.toUpperCase())
               }
               className={inputClass}
-              placeholder="PAN number"
+              placeholder={
+                employee?.pan_number_masked
+                  ? `Saved: ${employee.pan_number_masked}`
+                  : "PAN number"
+              }
             />
           </Field>
 
@@ -445,7 +515,11 @@ export default function PersonalDetailsSection({
                 )
               }
               className={inputClass}
-              placeholder="12-digit Aadhaar number"
+              placeholder={
+                employee?.aadhaar_number_masked
+                  ? `Saved: ${employee.aadhaar_number_masked}`
+                  : "12-digit Aadhaar number"
+              }
             />
           </Field>
 
@@ -457,7 +531,11 @@ export default function PersonalDetailsSection({
                 updateField("passport_number", e.target.value.toUpperCase())
               }
               className={inputClass}
-              placeholder="Passport number"
+              placeholder={
+                employee?.passport_number_masked
+                  ? `Saved: ${employee.passport_number_masked}`
+                  : "Passport number"
+              }
             />
           </Field>
 
@@ -478,7 +556,11 @@ export default function PersonalDetailsSection({
                 updateField("driving_license_number", e.target.value)
               }
               className={inputClass}
-              placeholder="Licence number"
+              placeholder={
+                employee?.driving_license_number_masked
+                  ? `Saved: ${employee.driving_license_number_masked}`
+                  : "Licence number"
+              }
             />
           </Field>
 
@@ -501,7 +583,11 @@ export default function PersonalDetailsSection({
                 updateField("work_permit_number", e.target.value)
               }
               className={inputClass}
-              placeholder="Permit / visa number"
+              placeholder={
+                employee?.work_permit_number_masked
+                  ? `Saved: ${employee.work_permit_number_masked}`
+                  : "Permit / visa number"
+              }
             />
           </Field>
 
@@ -522,7 +608,11 @@ export default function PersonalDetailsSection({
               value={form.national_id}
               onChange={(e) => updateField("national_id", e.target.value)}
               className={inputClass}
-              placeholder="National ID"
+              placeholder={
+                employee?.national_id_masked
+                  ? `Saved: ${employee.national_id_masked}`
+                  : "National ID"
+              }
             />
           </Field>
         </div>
