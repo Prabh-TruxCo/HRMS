@@ -11,8 +11,11 @@ export type EmployeeDocument = {
   expiry_date: string;
   description: string;
   file: File | null;
+  file_url?: string | null;
+  file_name?: string | null;
+  file_size?: number | null;
 };
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 type Props = {
   documents: EmployeeDocument[];
   onChange: (documents: EmployeeDocument[]) => void;
@@ -26,6 +29,9 @@ const EMPTY_DOCUMENT: EmployeeDocument = {
   expiry_date: "",
   description: "",
   file: null,
+  file_url: undefined,
+  file_name: undefined,
+  file_size: undefined,
 };
 
 export default function EmployeeDocumentsSection({
@@ -233,7 +239,30 @@ export default function EmployeeDocumentsSection({
                 }
                 className="block w-full text-sm text-gray-600"
               />
+{!item.file && item.file_url && (
+  <div className="mt-3 flex items-center justify-between rounded-lg border p-3">
+    <div className="min-w-0">
+      <p className="truncate text-sm font-medium">
+        {item.file_name || "Existing document"}
+      </p>
+      <p className="text-xs text-gray-500">
+        Previously uploaded document
+        {item.file_size
+          ? ` · ${(item.file_size / 1024 / 1024).toFixed(2)} MB`
+          : ""}
+      </p>
+    </div>
 
+    <a
+      href={`${API_URL}${item.file_url}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="ml-3 text-sm font-medium text-indigo-600 hover:underline"
+    >
+      View
+    </a>
+  </div>
+)}
               {item.file && (
                 <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 p-3">
                   <div className="min-w-0">

@@ -14,7 +14,7 @@ type Props = {
     value: EmployeeForm[K],
   ) => void;
 };
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 export default function QualificationsAdditionalSection({
   form,
   updateField,
@@ -260,7 +260,30 @@ export default function QualificationsAdditionalSection({
                 }}
                 className="block w-full text-sm"
               />
+              {!item.file && item.file_url && (
+                <div className="mt-3 flex items-center justify-between rounded-lg border p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {item.file_name || "Existing document"}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Previously uploaded document
+                      {item.file_size
+                        ? ` · ${(item.file_size / 1024 / 1024).toFixed(2)} MB`
+                        : ""}
+                    </p>
+                  </div>
 
+                  <a
+                    href={`${API_URL}${item.file_url}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-3 text-sm font-medium text-indigo-600 hover:underline"
+                  >
+                    View
+                  </a>
+                </div>
+              )}
               {item.file && (
                 <div className="mt-3 flex items-center justify-between rounded-lg border p-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -668,7 +691,30 @@ export default function QualificationsAdditionalSection({
                 }}
                 className="block w-full text-sm"
               />
+              {!item.file && item.file_url && (
+                <div className="mt-3 flex items-center justify-between rounded-lg border p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {item.file_name || "Existing document"}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Previously uploaded document
+                      {item.file_size
+                        ? ` · ${(item.file_size / 1024 / 1024).toFixed(2)} MB`
+                        : ""}
+                    </p>
+                  </div>
 
+                  <a
+                    href={`${API_URL}${item.file_url}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-3 text-sm font-medium text-indigo-600 hover:underline"
+                  >
+                    View
+                  </a>
+                </div>
+              )}
               {item.file && (
                 <div className="mt-3 flex items-center justify-between rounded-lg border p-3">
                   <div className="flex min-w-0 items-center gap-3">

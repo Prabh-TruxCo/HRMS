@@ -288,6 +288,9 @@ function toForm(employee: Employee): EmployeeForm {
       percentage: item.percentage ?? "",
       description: item.description ?? "",
       file: null,
+      file_url: item.file_url ?? null,
+      file_name: item.file_name ?? null,
+      file_size: item.file_size ?? null,
     })),
 
     // Previous Employment
@@ -315,6 +318,9 @@ function toForm(employee: Employee): EmployeeForm {
       does_not_expire: item.does_not_expire ?? false,
       description: item.description ?? "",
       file: null,
+      file_url: item.file_url ?? null,
+      file_name: item.file_name ?? null,
+      file_size: item.file_size ?? null,
     })),
 
     // Employee Documents
@@ -327,6 +333,9 @@ function toForm(employee: Employee): EmployeeForm {
       expiry_date: toDateInput(item.expiry_date),
       description: item.description ?? "",
       file: null,
+      file_url: item.file_url ?? null,
+      file_name: item.file_name ?? null,
+      file_size: item.file_size ?? null,
     })),
 
     weekly_schedule_pattern: JSON.stringify(
@@ -350,7 +359,8 @@ function toForm(employee: Employee): EmployeeForm {
 function removeFileFromItem<T extends { file: File | null }>(
   item: T,
 ): Omit<T, "file"> {
-  const { file, ...data } = item;
+  const data = { ...item };
+  delete (data as Partial<T>).file;
   return data;
 }
 

@@ -26,6 +26,8 @@ from app.models.employee import (
 )
 from app.services.audit_log_service import AuditLogService
 
+SYSTEM_EMPLOYEE_FIELD_KEYS = {column.key for column in Employee.__table__.columns}
+
 
 class EmployeeService:
     MODULE = "EMPLOYEES"
@@ -600,7 +602,11 @@ class EmployeeService:
             )
         ).all()
 
-        return {field_key: value for field_key, value in rows}
+        return {
+            field_key: value
+            for field_key, value in rows
+            if field_key not in SYSTEM_EMPLOYEE_FIELD_KEYS
+        }
 
     @staticmethod
     def _validate_custom_field_value(
@@ -710,6 +716,18 @@ class EmployeeService:
         }
 
         submitted_keys = set(custom_fields)
+
+        reserved_keys = submitted_keys & SYSTEM_EMPLOYEE_FIELD_KEYS
+
+        if reserved_keys:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "The following field(s) are reserved system employee fields "
+                    "and cannot be saved as custom fields: "
+                    + ", ".join(sorted(reserved_keys))
+                ),
+            )
 
         for definition in definitions:
             if (

@@ -39,6 +39,9 @@ export type EmployeeQualification = {
   percentage: string;
   description: string;
   file: File | null;
+  file_name?: string | null;
+  file_size?: number | null;
+  file_url?: string | null;
 };
 
 export type EmployeeExperience = {
@@ -64,6 +67,9 @@ export type EmployeeCertification = {
   does_not_expire: boolean;
   description: string;
   file: File | null;
+  file_name?: string | null;
+  file_size?: number | null;
+  file_url?: string | null;
 };
 export type EmployeeDocument = {
   id?: number;
@@ -74,6 +80,9 @@ export type EmployeeDocument = {
   expiry_date: string;
   description: string;
   file: File | null;
+  file_name?: string | null;
+  file_size?: number | null;
+  file_url?: string | null;
 };
 
 export type EmployeeForm = {

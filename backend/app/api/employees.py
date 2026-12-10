@@ -35,7 +35,7 @@ from app.services.employee_id_settings_service import (
 from fastapi import File, UploadFile
 from fastapi.responses import FileResponse
 
-from app.services.employee_file_service import EmployeeFileService
+from app.services.employee_file_service import ATTACHMENT_MODELS, EmployeeFileService
 
 router = APIRouter(
     prefix="/companies/{company_id}/employees",
@@ -291,7 +291,7 @@ def download_employee_attachment(
 ):
     _validate_access(db, company_id, current_user)
 
-    model = EmployeeFileService.ATTACHMENT_MODELS.get(attachment_type)
+    model = ATTACHMENT_MODELS.get(attachment_type)
 
     if model is None:
         raise HTTPException(status_code=404, detail="File not found.")
@@ -313,7 +313,7 @@ def download_employee_attachment(
         path=file_path,
         filename=record.file_name or file_path.name,
         media_type=record.file_mime_type or "application/octet-stream",
-        content_disposition_type="attachment",
+        content_disposition_type="inline",
         headers={"X-Content-Type-Options": "nosniff"},
     )
 
@@ -339,8 +339,9 @@ def download_employee_profile_photo(
     file_path = EmployeeFileService.get_private_file(employee.profile_photo_path)
 
     return FileResponse(
-    path=file_path,
-    media_type=mimetypes.guess_type(file_path.name)[0] or "application/octet-stream",
-    filename=employee.profile_photo_name or file_path.name,
-    headers={"X-Content-Type-Options": "nosniff"},
-)
+        path=file_path,
+        media_type=mimetypes.guess_type(file_path.name)[0]
+        or "application/octet-stream",
+        filename=employee.profile_photo_name or file_path.name,
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
