@@ -42,6 +42,7 @@ export type Employee = {
   designation_id: number | null;
   team_id: number | null;
   branch_id: number | null;
+  client_id: number | null;
   site_id: number | null;
   employment_type_id: number | null;
   manager_id: number | null;

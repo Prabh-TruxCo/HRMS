@@ -18,6 +18,14 @@ import {
   getEmployee,
   type Employee,
 } from "@/features/company/services/employeeService";
+import { getEmploymentTypes } from "../services/employmentService";
+import { getDesignation } from "../services/designationService";
+import { getTeam } from "../services/teamService";
+import { getBranch } from "../services/branchService";
+import { getSite } from "../services/siteService";
+import { getPost } from "../services/postService";
+import { getDepartment } from "../services/departmentService";
+import { getClient } from "../services/clientService";
 
 type Props = {
   companyId: number;
@@ -66,6 +74,60 @@ function formatDate(value: string | null) {
   });
 }
 
+async function resolveOrganizationName<
+  T extends { name: string; is_active: boolean },
+>(request: Promise<T> | null): Promise<string> {
+  if (!request) return "Not assigned";
+
+  try {
+    const record = await request;
+
+    if (!record) return "Not found";
+
+    return record.is_active ? record.name : `${record.name} (Inactive)`;
+  } catch {
+    return "Unavailable";
+  }
+}
+
+async function resolveEmploymentTypeName(
+  companyId: number,
+  employmentTypeId: number | null,
+): Promise<string> {
+  if (!employmentTypeId) return "Not assigned";
+
+  try {
+    const types = await getEmploymentTypes(companyId);
+
+    const employmentType = types.find((item) => item.id === employmentTypeId);
+
+    if (!employmentType) return "Not found";
+
+    return employmentType.is_active
+      ? employmentType.name
+      : `${employmentType.name} (Inactive)`;
+  } catch {
+    return "Unavailable";
+  }
+}
+
+async function resolveManagerName(
+  companyId: number,
+  managerId: number | null,
+): Promise<string> {
+  if (!managerId) return "Not assigned";
+
+  try {
+    const manager = await getEmployee(companyId, managerId);
+
+    const managerName = fullName(manager);
+
+    return manager.is_active ? managerName : `${managerName} (Inactive)`;
+  } catch {
+    return "Unavailable";
+  }
+}
+
 function fullName(employee: Employee) {
   return (
     employee.display_name ||
@@ -83,6 +145,17 @@ function prettyLabel(value: string) {
 }
 
 export default function EmployeeProfile({ companyId, employeeId }: Props) {
+const [organizationNames, setOrganizationNames] = useState({
+  department: "Not assigned",
+  designation: "Not assigned",
+  team: "Not assigned",
+  branch: "Not assigned",
+  client: "Not assigned",
+  site: "Not assigned",
+  post: "Not assigned",
+  employmentType: "Not assigned",
+  manager: "Not assigned",
+});
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,13 +165,79 @@ export default function EmployeeProfile({ companyId, employeeId }: Props) {
     let cancelled = false;
 
     async function loadEmployee() {
+      setLoading(true);
+      setError(null);
+
       try {
+        // First fetch employee details.
         const result = await getEmployee(companyId, employeeId);
 
-        if (!cancelled) {
-          setEmployee(result);
-          setError(null);
-        }
+        if (cancelled) return;
+
+        setEmployee(result);
+
+        // Fetch organization names simultaneously.
+        const [
+          department,
+          designation,
+          team,
+          branch,
+          client,
+          site,
+          post,
+          employmentType,
+          manager,
+        ] = await Promise.all([
+          resolveOrganizationName(
+            result.department_id
+              ? getDepartment(companyId, result.department_id)
+              : null,
+          ),
+
+          resolveOrganizationName(
+            result.designation_id
+              ? getDesignation(companyId, result.designation_id)
+              : null,
+          ),
+
+          resolveOrganizationName(
+            result.team_id ? getTeam(companyId, result.team_id) : null,
+          ),
+
+          resolveOrganizationName(
+            result.branch_id ? getBranch(companyId, result.branch_id) : null,
+          ),
+
+          resolveOrganizationName(
+            result.client_id ? getClient(companyId, result.client_id) : null,
+          ),
+
+          resolveOrganizationName(
+            result.site_id ? getSite(companyId, result.site_id) : null,
+          ),
+
+          resolveOrganizationName(
+            result.post_id ? getPost(companyId, result.post_id) : null,
+          ),
+
+          resolveEmploymentTypeName(companyId, result.employment_type_id),
+
+          resolveManagerName(companyId, result.manager_id),
+        ]);
+
+        if (cancelled) return;
+
+        setOrganizationNames({
+          department,
+          designation,
+          team,
+          branch,
+          client,
+          site,
+          post,
+          employmentType,
+          manager,
+        });
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -108,7 +247,9 @@ export default function EmployeeProfile({ companyId, employeeId }: Props) {
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
@@ -295,8 +436,12 @@ export default function EmployeeProfile({ companyId, employeeId }: Props) {
                 label="Joining Date"
                 value={formatDate(employee.joining_date)}
               />
-              <Detail label="Department ID" value={employee.department_id} />
-              <Detail label="Designation ID" value={employee.designation_id} />
+              <Detail label="Department" value={organizationNames.department} />
+
+              <Detail
+                label="Designation"
+                value={organizationNames.designation}
+              />
             </div>
           </div>
         )}
@@ -379,17 +524,37 @@ export default function EmployeeProfile({ companyId, employeeId }: Props) {
             />
 
             <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
-              <Detail label="Department ID" value={employee.department_id} />
-              <Detail label="Designation ID" value={employee.designation_id} />
-              <Detail label="Team ID" value={employee.team_id} />
-              <Detail label="Branch ID" value={employee.branch_id} />
-              <Detail label="Site ID" value={employee.site_id} />
+              <Detail label="Department" value={organizationNames.department} />
+
               <Detail
-                label="Employment Type ID"
-                value={employee.employment_type_id}
+                label="Designation"
+                value={organizationNames.designation}
               />
-              <Detail label="Manager Employee ID" value={employee.manager_id} />
+
+              <Detail label="Team" value={organizationNames.team} />
+
+              <Detail label="Branch" value={organizationNames.branch} />
+
+              <Detail label="Site" value={organizationNames.site} />
+
+              <Detail label="Post" value={organizationNames.post} />
+
+              <Detail
+                label="Employment Type"
+                value={organizationNames.employmentType}
+              />
+
+              <Detail
+                label="Reporting Manager"
+                value={organizationNames.manager}
+              />
+
               <Detail label="Linked Login User ID" value={employee.user_id} />
+
+              <Detail
+                label="Office Location ID"
+                value={employee.office_location_id}
+              />
             </div>
           </div>
         )}
